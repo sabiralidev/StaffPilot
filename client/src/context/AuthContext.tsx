@@ -24,9 +24,6 @@ interface AuthContextValue {
   isLoggingIn: boolean;
   isRegistering: boolean;
   isLoggingOut: boolean;
-  notifications: NotificationRecord[];
-  unreadCount: number;
-  refreshNotifications: () => Promise<void>;
   login: (credentials: UnknownRecord) => Promise<AuthResult>;
   register: (payload: UnknownRecord) => Promise<AuthResult>;
   logout: () => Promise<void>;
@@ -36,7 +33,14 @@ interface AuthContextValue {
   getDashboardPath: () => string;
 }
 
+interface NotificationContextValue {
+  notifications: NotificationRecord[];
+  unreadCount: number;
+  refreshNotifications: () => Promise<void>;
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
+const NotificationContext = createContext<NotificationContextValue | null>(null);
 
 const VALID_ROLES = new Set<Role>(Object.values(ROLES));
 
@@ -262,9 +266,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     isLoggingIn,
     isRegistering,
     isLoggingOut,
-    notifications,
-    unreadCount,
-    refreshNotifications,
     login,
     register,
     logout,
@@ -274,15 +275,33 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     getDashboardPath,
   }), [
     user, token, initializing, isAuthenticated, isLoggingIn, isRegistering, isLoggingOut,
-    notifications, unreadCount, refreshNotifications, login, register, logout, syncMe,
+    login, register, logout, syncMe,
     hasRole, hasAnyRole, getDashboardPath,
   ]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const notificationValue = useMemo<NotificationContextValue>(() => ({
+    notifications,
+    unreadCount,
+    refreshNotifications,
+  }), [notifications, unreadCount, refreshNotifications]);
+
+  return (
+    <AuthContext.Provider value={value}>
+      <NotificationContext.Provider value={notificationValue}>
+        {children}
+      </NotificationContext.Provider>
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = (): AuthContextValue => {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth must be used within an AuthProvider.');
+  return context;
+};
+
+export const useNotifications = (): NotificationContextValue => {
+  const context = useContext(NotificationContext);
+  if (!context) throw new Error('useNotifications must be used within an AuthProvider.');
   return context;
 };
