@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, useNotifications } from '../../context/AuthContext';
 import { ROLE_LABELS, ROLE_BADGE_CLASS, ROLES } from '../../constants/roles';
 import { Bell, ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
 import BrandMark from '../ui/BrandMark';
 import { notificationApi } from '../../api/endpoints';
 
 const AppHeader = ({ title, subtitle }) => {
-  const { user, notifications, unreadCount, logout, isLoggingOut } = useAuth();
-  const { refreshNotifications } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
+  const { notifications, unreadCount, refreshNotifications } = useNotifications();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
