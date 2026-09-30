@@ -3,7 +3,7 @@ import { Bell, Check, Clock3, ListChecks, RefreshCw, Sparkles } from 'lucide-rea
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { notificationApi } from '../api/endpoints';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useNotifications } from '../context/AuthContext';
 import Pagination from '../components/ui/Pagination';
 import { getNotificationDestination } from '../lib/notificationNavigation';
 
@@ -25,7 +25,7 @@ const formatDateTime = (value) => {
 };
 
 const NotificationsPage = () => {
-  const { refreshNotifications } = useAuth();
+  const { refreshNotifications } = useNotifications();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
