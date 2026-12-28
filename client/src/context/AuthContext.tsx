@@ -195,6 +195,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         throw new Error('Your account is not active or does not have access to this app.');
       }
 
+      queryClient.clear();
       localStorage.setItem(TOKEN_KEY, res.token);
       localStorage.setItem(USER_KEY, JSON.stringify(res.user));
       setToken(res.token);
@@ -208,7 +209,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     } finally {
       setIsLoggingIn(false);
     }
-  }, []);
+  }, [queryClient]);
 
   const register = useCallback(async (payload: UnknownRecord): Promise<AuthResult> => {
     setIsRegistering(true);
@@ -220,6 +221,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         throw new Error('This account cannot be used to access StaffPilot right now.');
       }
 
+      queryClient.clear();
       localStorage.setItem(TOKEN_KEY, res.token);
       localStorage.setItem(USER_KEY, JSON.stringify(res.user));
       setToken(res.token);
@@ -233,13 +235,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     } finally {
       setIsRegistering(false);
     }
-  }, []);
+  }, [queryClient]);
 
   const logout = useCallback(async () => {
     setIsLoggingOut(true);
     try {
       await authApi.logout().catch(() => null);
     } finally {
+      queryClient.clear();
       clearAuthStorage();
       setToken(null);
       setUser(null);
@@ -248,7 +251,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setIsLoggingOut(false);
       toast.success('Logged out successfully.');
     }
-  }, []);
+  }, [queryClient]);
 
   const hasRole = useCallback((requiredRole: Role) => Boolean(user && user.isActive !== false && isValidRole(user.role) && user.role === requiredRole), [user]);
   const hasAnyRole = useCallback((roles: readonly Role[]) => Boolean(user && user.isActive !== false && isValidRole(user.role) && roles.includes(user.role)), [user]);

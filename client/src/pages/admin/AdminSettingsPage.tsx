@@ -258,7 +258,7 @@ const AdminSettingsPage = () => {
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Live status</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Workspace settings</p>
                 <h3 className="text-xl font-semibold text-slate-900">System overview</h3>
               </div>
             </div>
@@ -266,15 +266,15 @@ const AdminSettingsPage = () => {
             <div className="space-y-3">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Environment</span>
-                  <span className="font-semibold text-slate-900">Production</span>
+                  <span className="text-slate-500">Client build</span>
+                  <span className="font-semibold text-slate-900">{import.meta.env.PROD ? 'Production' : 'Development'}</span>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Session health</span>
-                  <span className="font-semibold text-emerald-600">Stable</span>
+                  <span className="text-slate-500">Session timeout</span>
+                  <span className="font-semibold text-emerald-600">{settings.sessionTimeout}</span>
                 </div>
               </div>
 

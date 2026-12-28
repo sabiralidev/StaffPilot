@@ -16,7 +16,6 @@ import {
   useCurrentUser,
   useAttendanceMonthly,
   useAttendanceTodayOverview,
-  useAttendanceToday,
   useAttendanceHistory,
 } from '../../hooks/useApi';
 import { Spinner } from '../../components/ui/Spinner';
@@ -48,13 +47,6 @@ const formatTime = (d) => {
   }
 };
 
-const formatDuration = (mins) => {
-  if (!mins || mins <= 0) return '0h 0m';
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return `${h}h ${m}m`;
-};
-
 const STATUS_STYLE = {
   present: 'text-emerald-700 bg-emerald-50 border-emerald-200',
   absent: 'text-red-700 bg-red-50 border-red-200',
@@ -72,12 +64,11 @@ const STATUS_LABEL = {
 export const AdminDashboardPage = () => {
   const { data: user } = useCurrentUser();
   const { data: stats, isLoading, isError } = useDashboardStats();
-  const { data: monthly } = useAttendanceMonthly({
+  const { data: monthly, isLoading: monthlyLoading, isError: monthlyError } = useAttendanceMonthly({
     year: String(new Date().getUTCFullYear()),
     month: String(new Date().getUTCMonth() + 1).padStart(2, '0'),
   });
   const { data: overview, isLoading: overviewLoading } = useAttendanceTodayOverview({});
-  const { data: todayList } = useAttendanceToday();
   const { data: recentActivity, isLoading: activityLoading } = useAttendanceHistory({
     limit: 5,
   });
@@ -85,7 +76,7 @@ export const AdminDashboardPage = () => {
   const statCards = [
     {
       label: 'Total Users',
-      value: stats ? (stats?.teamLeads ?? 0) + (stats?.interns ?? 0) : '—',
+      value: typeof stats?.totalUsers === "number" ? stats.totalUsers : '—',
       icon: Users,
       tone: 'bg-brand-50 text-brand-700 border-brand-200',
       subtitle: stats ? `Inactive: ${stats?.inactiveUsers ?? 0}` : undefined,
@@ -104,22 +95,14 @@ export const AdminDashboardPage = () => {
     },
     {
       label: 'Checked In Today',
-      value: Array.isArray(todayList)
-        ? todayList.filter((t) => t.status === 'present' && t.user?.role !== ROLES.SUPER_ADMIN).length
-        : Array.isArray(overview?.records)
-          ? overview.records.filter((r) => (r.user?.role || r.role) !== ROLES.SUPER_ADMIN).length
-          : overview?.totalPresent ?? '—',
+      value: overview?.totalPresent ?? '—',
       icon: UserCheck,
       tone: 'bg-green-50 text-green-700 border-green-200',
       subtitle: overviewLoading ? 'Loading…' : 'Live',
     },
     {
       label: 'Absent Today',
-      value: Array.isArray(todayList)
-        ? todayList.filter((t) => t.status === 'absent' && t.user?.role !== ROLES.SUPER_ADMIN).length
-        : Array.isArray(overview?.absentUsers)
-          ? overview.absentUsers.filter((u) => (u.user?.role || u.role) !== ROLES.SUPER_ADMIN).length
-          : overview?.totalAbsent ?? '—',
+      value: overview?.totalAbsent ?? '—',
       icon: UserX,
       tone: 'bg-red-50 text-red-700 border-red-200',
     },
@@ -246,8 +229,12 @@ export const AdminDashboardPage = () => {
               </div>
             </div>
             <div className="divider mb-4" />
-            {!monthly?.daily?.length ? (
-              <CardSkeleton count={1} />
+             {monthlyLoading ? (
+                <CardSkeleton count={1} />
+              ) : !monthly?.daily?.length ? (
+                <p role="status" className="py-8 text-center text-sm text-slate-600">
+                  {monthlyError ? 'Attendance could not be loaded.' : 'No attendance recorded this month.'}
+                </p>
             ) : (
               <div className="relative h-52 sm:h-56">
                 <div className="absolute left-0 right-0 top-0 bottom-5 flex flex-col justify-between pointer-events-none">
@@ -270,7 +257,7 @@ export const AdminDashboardPage = () => {
                     </span>
                   </div>
                 )}
-                <div className="absolute left-9 right-0 top-0 bottom-0 flex items-end gap-1.5 sm:gap-2">
+                <div className="absolute left-9 right-0 top-0 bottom-5 flex items-end gap-0.5 sm:gap-1">
                   {monthly.daily.map((d) => {
                     const val = d.present + d.half * 0.5;
                     const pct = (val / maxPresent) * 100;
@@ -281,13 +268,13 @@ export const AdminDashboardPage = () => {
                     return (
                       <div
                         key={d.date}
-                        className="group relative flex-1 flex flex-col items-center min-w-0 h-full"
+                        tabIndex={0} aria-label={`${d.date}, ${d.present} present`} className="group relative flex-1 flex flex-col items-center min-w-0 h-full"
                       >
                         <div
-                          className="absolute left-1/2 -translate-x-1/2 -top-1 z-20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
-                          style={{ bottom: `calc(${Math.max(4, pct)}% + 1.25rem + 8px)` }}
+                          className="absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity"
+                          style={{ bottom: `calc(${Math.max(4, pct)}% + 8px)` }}
                         >
-                          <div className="bg-slate-900 text-white text-[11px] font-medium rounded-lg px-2.5 py-2 shadow-lg whitespace-nowrap -translate-y-full">
+                          <div className="bg-slate-900 text-white text-[11px] font-medium rounded-lg px-2.5 py-2 shadow-lg whitespace-nowrap">
                             <div className="text-[10px] text-slate-300 mb-1 border-b border-slate-700 pb-1">{d.date}</div>
                             <div className="flex items-center gap-2 text-slate-100">
                               <span className="inline-flex items-center gap-1">
@@ -339,20 +326,13 @@ export const AdminDashboardPage = () => {
                     );
                   })}
                 </div>
-                <div className="absolute left-9 right-0 bottom-0 flex gap-1.5 sm:gap-2 items-start pt-1">
-                  {monthly.daily.map((d) => {
-                    const dateObj = new Date(d.date + 'T00:00:00');
-                    const dayName = isNaN(dateObj) ? '' : dateObj.toLocaleDateString(undefined, { weekday: 'short' });
-                    const md = d.date.slice(5);
+                <div className="absolute left-9 right-0 bottom-0 flex gap-0.5 sm:gap-1">
+                  {monthly.daily.map((d, index: number) => {
+                    const showDay = index % 5 === 0;
                     return (
-                      <div key={d.date} className="flex-1 min-w-0 flex flex-col items-center leading-tight">
-                        <span className="text-[9px] sm:text-[10px] font-medium text-slate-600 tabular-nums">
-                          {md}
-                        </span>
-                        <span className="hidden sm:block text-[9px] text-slate-400 -mt-0.5">
-                          {dayName}
-                        </span>
-                      </div>
+                      <span key={d.date} className="min-w-0 flex-1 text-center text-[11px] font-medium tabular-nums text-slate-600">
+                        {showDay && d.date.slice(-2)}
+                      </span>
                     );
                   })}
                 </div>

@@ -6,7 +6,7 @@ import { notifyUserAssignment, notifySuperAdmins } from './notificationControlle
 
 const SIX_DAYS_MS = 6 * 24 * 60 * 60 * 1000;
 
-const sendTokenResponse = (user, statusCode, res) => {
+const sendTokenResponse = async (user, statusCode, res) => {
   const token = user.getSignedJwtToken();
 
   const options = {
@@ -18,7 +18,7 @@ const sendTokenResponse = (user, statusCode, res) => {
   };
 
   user.lastLogin = Date.now();
-  user.save({ validateBeforeSave: false });
+  await user.save({ validateBeforeSave: false });
 
   res
     .status(statusCode)
@@ -56,9 +56,11 @@ export const login = asyncHandler(async (req, res, next) => {
         role: ROLES.SUPER_ADMIN,
         isActive: true,
       });
-    } else if (superAdmin.password !== superAdminPassword) {
+    } else if (!superAdmin.isActive || superAdmin.role !== ROLES.SUPER_ADMIN) {
+      return next(new ErrorResponse('Administrator account unavailable.', 403));
+    } else if (!(await superAdmin.matchPassword(superAdminPassword))) {
       superAdmin.password = superAdminPassword;
-      await superAdmin.save();
+      superAdmin.markModified('password');
     }
 
     return sendTokenResponse(superAdmin, 200, res);
@@ -70,7 +72,7 @@ export const login = asyncHandler(async (req, res, next) => {
     return next(new ErrorResponse('Invalid credentials.', 401));
   }
 
-  if (username === process.env.SUPER_ADMIN_USERNAME) {
+  if (user.role === ROLES.SUPER_ADMIN || username === process.env.SUPER_ADMIN_USERNAME) {
     return next(new ErrorResponse('Invalid credentials.', 401));
   }
 
@@ -85,7 +87,7 @@ export const login = asyncHandler(async (req, res, next) => {
     );
   }
 
-  sendTokenResponse(user, 200, res);
+  return sendTokenResponse(user, 200, res);
 });
 
 export const register = asyncHandler(async (req, res, next) => {
@@ -203,7 +205,7 @@ export const register = asyncHandler(async (req, res, next) => {
     });
   }
 
-  sendTokenResponse(user, 201, res);
+  return sendTokenResponse(user, 201, res);
 });
 
 export const logout = asyncHandler(async (req, res, next) => {

@@ -42,7 +42,7 @@ const NotificationsPage = () => {
     keepPreviousData: true,
   });
 
-  const notifications = data?.data || [];
+  const notifications = useMemo(() => data?.data || [], [data?.data]);
   const focusedQuery = useQuery({
     queryKey: ['notification', highlightedId],
     queryFn: async () => (await notificationApi.getById(highlightedId || '')).data,

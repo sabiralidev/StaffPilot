@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { projectApi, notificationApi } from '../api/endpoints';
+import { projectApi } from '../api/endpoints';
 import { extractErrorMessage } from '../lib/axios';
 import { useAuth } from '../context/AuthContext';
 
@@ -49,7 +49,6 @@ export const useProjectAnalytics = (options = {}) => {
 
 export const useCreateProjectMutation = (options = {}) => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
 
   return useMutation({
     mutationFn: async (payload) => {
@@ -72,7 +71,6 @@ export const useCreateProjectMutation = (options = {}) => {
 
 export const useUpdateProjectMutation = (options = {}) => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, ...payload }) => {

@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { NotificationRecord } from '../../types/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, useNotifications } from '../../context/AuthContext';
 import { ROLE_LABELS, ROLE_BADGE_CLASS, ROLES } from '../../constants/roles';
-import { Bell, ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
+import { Menu, Bell, ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
 import BrandMark from '../ui/BrandMark';
 import { notificationApi } from '../../api/endpoints';
 
-const AppHeader = ({ title, subtitle }) => {
+const AppHeader = ({ title, subtitle, onMenu }: { title: string; subtitle?: string; onMenu: () => void }) => {
   const { user, logout, isLoggingOut } = useAuth();
   const { notifications, unreadCount, refreshNotifications } = useNotifications();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const menuRef = useRef(null);
-  const badgeClass = ROLE_BADGE_CLASS[user?.role] || '';
+  const menuRef = useRef<HTMLDivElement>(null);
+  const badgeClass = user ? ROLE_BADGE_CLASS[user.role] : '';
   const settingsRoute = user?.role === ROLES.SUPER_ADMIN ? '/admin/settings' : null;
 
   const notificationsRoute = useMemo(() => {
@@ -30,11 +31,11 @@ const AppHeader = ({ title, subtitle }) => {
   }, [user?.role]);
 
   const ordered = useMemo(
-    () => [...(notifications || [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
+    () => [...(notifications || [])].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
     [notifications]
   );
 
-  const openNotification = async (notification) => {
+  const openNotification = async (notification: NotificationRecord) => {
     if (!notification?.isRead) {
       await notificationApi.markRead(notification._id).catch(() => null);
       await refreshNotifications();
@@ -45,14 +46,14 @@ const AppHeader = ({ title, subtitle }) => {
   };
 
   useEffect(() => {
-    const closeMenus = (event) => {
-      if (!menuRef.current?.contains(event.target)) {
+    const closeMenus = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
         setOpen(false);
         setProfileOpen(false);
       }
     };
 
-    const closeOnEscape = (event) => {
+    const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false);
         setProfileOpen(false);
@@ -71,15 +72,19 @@ const AppHeader = ({ title, subtitle }) => {
   return (
     <header className="sticky top-0 z-30 min-h-[68px] border-b border-slate-200/90 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:px-6">
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-brand-600">
+        <button type="button" aria-label="Open navigation" aria-haspopup="dialog" onClick={onMenu}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-md hover:bg-slate-100 lg:hidden">
+          <Menu size={20} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 hidden lg:flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-brand-600">
             <span className="flex h-9 w-9 items-center justify-center">
               <BrandMark className="h-9 w-9" />
             </span>
             StaffPilot workspace
           </div>
           <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>
-          {subtitle && <p className="truncate text-xs text-slate-500">{subtitle}</p>}
+          {subtitle && <p className="hidden sm:block truncate text-xs text-slate-500">{subtitle}</p>}
         </div>
 
         <div ref={menuRef} className="flex items-center gap-2 sm:gap-3">
@@ -102,7 +107,7 @@ const AppHeader = ({ title, subtitle }) => {
             </button>
 
             {open && (
-              <div className="absolute right-0 top-14 z-40 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+              <div className="fixed right-4 top-16 max-h-[calc(100dvh-5rem)] !overflow-y-auto lg:absolute lg:right-0 lg:top-14 lg:max-h-[calc(100dvh-8rem)] z-40 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
                 <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-3.5 py-3">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900">Notifications</h3>
@@ -168,14 +173,14 @@ const AppHeader = ({ title, subtitle }) => {
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-xs font-semibold text-brand-700">
                 {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
               </span>
-              <span className="min-w-0">
+              <span className="hidden sm:block min-w-0">
                 <span className="block max-w-[8rem] truncate text-xs font-semibold leading-5 text-slate-900 sm:max-w-[12rem]">{user?.fullName}</span>
               </span>
               <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 top-14 z-40 w-[min(260px,calc(100vw-2rem))] overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+              <div className="fixed right-4 top-16 max-h-[calc(100dvh-5rem)] !overflow-y-auto lg:absolute lg:right-0 lg:top-14 lg:max-h-[calc(100dvh-8rem)] z-40 w-[min(260px,calc(100vw-2rem))] overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
                 <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -183,14 +188,14 @@ const AppHeader = ({ title, subtitle }) => {
                       <p className="mt-0.5 truncate text-xs text-slate-500">{user?.username || 'StaffPilot account'}</p>
                     </div>
                     <span className={`badge-role !shrink-0 !rounded-md !border !px-2 !py-1 !text-[10px] !font-medium ${badgeClass}`}>
-                      {ROLE_LABELS[user?.role]}
+                      {user && ROLE_LABELS[user.role]}
                     </span>
                   </div>
                 </div>
                 <div className="p-1.5">
                   <div className="flex items-center gap-2 px-2.5 py-2 text-xs text-slate-500">
                     <UserRound className="h-4 w-4 text-slate-400" />
-                    <span>{ROLE_LABELS[user?.role]} account</span>
+                    <span>{user && ROLE_LABELS[user.role]} account</span>
                   </div>
                   {settingsRoute && (
                     <Link

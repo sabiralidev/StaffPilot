@@ -71,20 +71,19 @@ export const AttendanceCard = ({
   const checkIn = today?.checkIn;
   const checkOut = today?.checkOut;
   const paused = today?.status === 'paused';
-  const canPause = Boolean(checkIn) && !checkOut && !paused && !pausing && !checkingOut;
-  const canResume = Boolean(checkIn) && !checkOut && paused && !resuming;
-  const canCheckOut = Boolean(checkIn) && !checkOut && !paused && !checkingOut && !pausing;
+  const canPause = Boolean(checkIn) && !checkOut && !paused;
+  const canResume = Boolean(checkIn) && !checkOut && paused;
+  const canCheckOut = Boolean(checkIn) && !checkOut && !paused;
   const workingMilliseconds = getWorkingMilliseconds(today);
   const pauseMilliseconds = getPausedMilliseconds(today?.pauses);
   const workingMinutes = Math.floor(workingMilliseconds / 60000) || today?.workMinutes || 0;
-  const pausedMinutes = Math.floor(pauseMilliseconds / 60000);
   const completedMinutes = workingMinutes;
   const targetMinutes = 8 * 60;
   const metTarget = completedMinutes >= targetMinutes;
-  const canCheckIn = (!checkIn || (checkOut && completedMinutes < targetMinutes)) && !checkingIn;
+  const canCheckIn = (!checkIn || (checkOut && completedMinutes < targetMinutes));
   const openPause = [...(today?.pauses || [])].reverse().find((pause) => !pause.endedAt);
   const status = checkOut
-    ? 'Completed'
+    ? (metTarget ? 'Completed' : 'Checked out')
     : paused
     ? 'Paused'
     : checkIn
@@ -123,7 +122,7 @@ export const AttendanceCard = ({
         >
           <CircleDot
             className={`h-1.5 w-1.5 ${
-              status === 'In Progress' ? 'animate-pulse' : ''
+              status === 'Working' ? 'animate-pulse' : ''
             }`}
           />
           {status}
@@ -191,11 +190,11 @@ export const AttendanceCard = ({
                   leftIcon={<LogIn className="h-4 w-4" />}
                   className="flex-1"
                 >
-                  Check In Now
+                  {checkOut ? 'Check In Again' : 'Check In Now'}
                 </Button>
               )}
               {canPause && (
-                <Button variant="secondary" size="md" loading={pausing} onClick={onPause} leftIcon={<Pause className="h-4 w-4" />} className="flex-1 !border-amber-300 !text-amber-700 hover:!bg-amber-50">
+                <Button variant="secondary" size="md" loading={pausing} disabled={checkingOut} onClick={onPause} leftIcon={<Pause className="h-4 w-4" />} className="flex-1 !border-amber-300 !text-amber-700 hover:!bg-amber-50">
                   Pause
                 </Button>
               )}
@@ -208,12 +207,12 @@ export const AttendanceCard = ({
                 <Button
                   variant="secondary"
                   size="md"
-                  loading={checkingOut}
+                  loading={checkingOut} disabled={pausing}
                   onClick={onCheckOut}
                   leftIcon={<LogOut className="h-4 w-4" />}
                   className={`flex-1 ${
                     !checkingOut
-                      ? '!bg-emerald-500 !text-white !border-emerald-500 hover:!bg-emerald-600 focus:!ring-emerald-500/50'
+                      ? '!bg-emerald-700 !text-white !border-emerald-500 hover:!bg-emerald-800 focus:!ring-emerald-500/50'
                       : ''
                   }`}
                 >
@@ -245,7 +244,7 @@ export const AttendanceCard = ({
                 </div>
                 <div>
                   <p className={`text-sm font-medium ${metTarget ? 'text-emerald-800' : 'text-amber-800'}`}>
-                    {metTarget ? '8-hour work target completed' : 'Attendance completed for today'}
+                    {metTarget ? '8-hour work target completed' : 'Session ended. Check in again to continue.'}
                   </p>
                   <p className="text-xs text-slate-600 mt-0.5">
                     Active working time: {formatDurationWithSeconds(workingMilliseconds || completedMinutes * 60000)}

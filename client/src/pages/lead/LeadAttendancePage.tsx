@@ -8,7 +8,6 @@ import {
   UserX,
   RefreshCw,
   Search,
-  ShieldCheck,
   UserCog,
   User as UserIcon,
   Download,

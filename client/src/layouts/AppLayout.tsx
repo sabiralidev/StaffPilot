@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useRef, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import AppHeader from '../components/layout/AppHeader';
@@ -25,12 +25,27 @@ const MainContentFallback = () => (
   </div>
 );
 
-export const AppLayout = ({ title, subtitle }) => {
+export const AppLayout = ({ title, subtitle }: { title: string; subtitle?: string }) => {
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const close = () => drawer.current?.close();
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, []);
+
   return (
-    <div className="min-h-screen flex bg-white">
+    <div className="min-h-screen flex bg-slate-50">
+      <dialog ref={drawer} aria-label="Workspace navigation"
+        className="m-0 h-dvh max-h-none p-0 backdrop:bg-slate-950/40"
+        onClick={event => {
+          if (event.target === event.currentTarget) drawer.current?.close();
+        }}>
+        <Sidebar onDismiss={() => drawer.current?.close()} />
+      </dialog>
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
-        <AppHeader title={title} subtitle={subtitle} />
+        <AppHeader onMenu={() => drawer.current?.showModal()} title={title} subtitle={subtitle} />
         <main className="flex-1 overflow-y-auto">
           <div className="animate-fade-in">
             <Suspense fallback={<MainContentFallback />}>

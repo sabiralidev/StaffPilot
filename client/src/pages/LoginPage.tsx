@@ -114,16 +114,6 @@ const LoginPage = () => {
           disabled={isLoggingIn}
         />
 
-        <div className="flex items-center justify-between pt-1">
-          <label className="inline-flex items-center gap-2 text-sm text-slate-500 select-none cursor-pointer group">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded border-slate-300 bg-white text-brand-600 focus:ring-brand-500/30"
-            />
-            <span className="group-hover:text-slate-800 transition-colors">Remember me</span>
-          </label>
-        </div>
-
         <Button
           type="submit"
           variant="primary"

@@ -41,7 +41,7 @@ export const ConfirmDialog = ({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center px-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -50,7 +50,7 @@ export const ConfirmDialog = ({
         className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm animate-fade-in"
         onClick={() => !loading && onClose?.()}
       />
-      <div className="relative z-10 w-full max-w-md animate-fade-in">
+      <div className="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto animate-fade-in">
         <div className="card p-6 shadow-panel">
           <button
             type="button"
@@ -69,7 +69,7 @@ export const ConfirmDialog = ({
             <div className="min-w-0 flex-1">
               <h3
                 id="confirm-dialog-title"
-                className="text-base font-semibold text-slate-900"
+                className="pr-8 text-base font-semibold text-slate-900"
               >
                 {title}
               </h3>
@@ -81,7 +81,7 @@ export const ConfirmDialog = ({
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-end gap-2">
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
             <Button
               variant="secondary"
               size="md"
@@ -95,7 +95,7 @@ export const ConfirmDialog = ({
               size="md"
               loading={loading}
               onClick={onConfirm}
-              className={tone === 'danger' ? '!bg-red-500 hover:!bg-red-600 active:!bg-red-700 focus:!ring-red-500/50' : ''}
+              className={tone === 'danger' ? '!bg-red-700 hover:!bg-red-800 active:!bg-red-700 focus:!ring-red-500/50' : ''}
             >
               {confirmLabel}
             </Button>

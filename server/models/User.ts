@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { hashPassword, verifyPassword } from '../utils/password.js';
+import { env } from '../config/env.js';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import ErrorResponse from '../utils/errorResponse.js';
@@ -144,9 +146,19 @@ UserSchema.pre('save', function (next) {
   next();
 });
 
+UserSchema.pre('save', async function () {
+  if (this.isModified('password')) this.password = await hashPassword(this.password);
+});
+
 UserSchema.methods.matchPassword = function (enteredPassword) {
   if (!this.password || !enteredPassword) return false;
-  return this.password === enteredPassword;
+  if (this.password.startsWith('scrypt:') && this.password.length === 168) {
+    return verifyPassword(enteredPassword, this.password);
+  }
+  // Upgrade legacy credentials on the next successful sign-in.
+  if (this.password !== enteredPassword) return false;
+  this.markModified('password');
+  return true;
 };
 
 UserSchema.methods.getSignedJwtToken = function () {
@@ -156,9 +168,9 @@ UserSchema.methods.getSignedJwtToken = function () {
       role: this.role,
       email: this.email,
     },
-    process.env.JWT_SECRET,
+    env.jwtSecret,
     {
-      expiresIn: process.env.JWT_EXPIRE,
+      expiresIn: process.env.JWT_EXPIRE || '6d',
     }
   );
 };

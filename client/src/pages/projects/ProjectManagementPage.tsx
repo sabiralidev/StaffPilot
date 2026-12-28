@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { BriefcaseBusiness, Plus, Search, FolderKanban, MessageSquareText, Upload, Trash2, PencilLine, Eye, Clock3, X, CalendarDays, UsersRound, ClipboardPenLine } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -40,6 +41,7 @@ const ProjectManagementPage = () => {
   const isLead = user?.role === ROLES.TEAM_LEAD;
   const isAdmin = user?.role === ROLES.SUPER_ADMIN;
   const canManageProjects = isLead;
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedProject, setSelectedProject] = useState(null);
@@ -61,9 +63,9 @@ const ProjectManagementPage = () => {
     assignedInternIds: [],
   });
 
-  const { data: projectsResponse, isLoading } = useProjects({ search, status: statusFilter });
+  const { data: projectsResponse, isLoading } = useProjects({ page, search, status: statusFilter });
   const { data: analytics } = useProjectAnalytics();
-  const { data: internsResponse } = useInterns({ limit: 200 });
+  const { data: internsResponse } = useInterns({ limit: 200 }, { enabled: isLead && showForm });
   const createMutation = useCreateProjectMutation();
   const updateMutation = useUpdateProjectMutation();
   const deleteMutation = useDeleteProjectMutation();
@@ -132,13 +134,16 @@ const ProjectManagementPage = () => {
     e.preventDefault();
     const payload = { ...form };
     if (isLead) payload.lead = user.id;
+    const onSuccess = () => {
+      setShowForm(false);
+      if (!selectedProject) setPage(1);
+      resetForm();
+    };
     if (selectedProject) {
-      updateMutation.mutate({ id: selectedProject._id, ...payload });
+      updateMutation.mutate({ id: selectedProject._id, ...payload }, { onSuccess });
     } else {
-      createMutation.mutate(payload);
+      createMutation.mutate(payload, { onSuccess });
     }
-    setShowForm(false);
-    resetForm();
   };
 
   const handleDelete = () => {
@@ -166,11 +171,11 @@ const ProjectManagementPage = () => {
   };
 
   const statCards = useMemo(() => [
-    { label: 'Active Projects', value: projects.length, icon: FolderKanban, tone: 'bg-brand-50 text-brand-700 border-brand-200' },
+    { label: 'Active Projects', value: (analytics?.counts?.planning || 0) + (analytics?.counts?.in_progress || 0) + (analytics?.counts?.review || 0) + (analytics?.counts?.on_hold || 0), icon: FolderKanban, tone: 'bg-brand-50 text-brand-700 border-brand-200' },
     { label: 'In Review', value: analytics?.counts?.review || 0, icon: Eye, tone: 'bg-brand-50 text-brand-700 border-brand-200' },
     { label: 'Completed', value: analytics?.counts?.completed || 0, icon: Clock3, tone: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
     { label: 'Recent Remarks', value: analytics?.recentRemarks?.length || 0, icon: MessageSquareText, tone: 'bg-amber-50 text-amber-700 border-amber-200' },
-  ], [analytics, projects.length]);
+  ], [analytics]);
 
   return (
     <div className="page-shell space-y-6">
@@ -210,11 +215,11 @@ const ProjectManagementPage = () => {
             <label className="label-base">Search</label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects" className="input-base pl-10" />
+              <input value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} placeholder="Search projects" className="input-base pl-10" />
             </div>
           </div>
           <div className="w-full md:w-56">
-            <SelectField label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ value: '', label: 'All statuses' }, ...STATUS_OPTIONS]} />
+            <SelectField label="Status" value={statusFilter} onChange={(e) => { setPage(1); setStatusFilter(e.target.value); }} options={[{ value: '', label: 'All statuses' }, ...STATUS_OPTIONS]} />
           </div>
         </div>
       </div>
@@ -231,6 +236,7 @@ const ProjectManagementPage = () => {
           { header: 'Due', cell: (row) => formatDate(row.dueDate) },
           { header: 'Actions', cell: (row) => (
             <div className="flex flex-wrap items-center gap-2">
+              <Link to={row._id} className="btn-secondary text-sm">View</Link>
               {canManageProjects && <Button size="sm" variant="ghost" onClick={() => openEdit(row)} leftIcon={<PencilLine className="h-3.5 w-3.5" />}>Edit</Button>}
               {canManageProjects && <Button size="sm" variant="secondary" onClick={() => { setSelectedProject(row); setShowDeleteDialog(true); }} leftIcon={<Trash2 className="h-3.5 w-3.5" />}>Archive</Button>}
             </div>
@@ -240,8 +246,8 @@ const ProjectManagementPage = () => {
         total={projectsResponse?.total || projects.length}
         page={projectsResponse?.page || 1}
         pageSize={projectsResponse?.limit || 10}
-        onPageChange={() => {}}
-        emptyState={<div className="text-center text-sm text-slate-500">No projects yet. Create the first one to unlock collaboration.</div>}
+        onPageChange={setPage}
+        emptyState={<div className="text-center text-sm text-slate-500">{search || statusFilter ? 'No projects match these filters.' : isLead ? 'Create a project to get started.' : 'No projects available yet.'}</div>}
       />
 
       {showForm && createPortal((
@@ -295,7 +301,7 @@ const ProjectManagementPage = () => {
                     <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2">
                       <SelectField label="Status" value={form.status} onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))} options={STATUS_OPTIONS} />
                       <TextField label="Start date" type="date" value={form.startDate} onChange={(e) => setForm((prev) => ({ ...prev, startDate: e.target.value }))} />
-                      <TextField label="End date" type="date" value={form.endDate} onChange={(e) => setForm((prev) => ({ ...prev, endDate: e.target.value }))} />
+                      <TextField label="End date" min={form.startDate} type="date" value={form.endDate} onChange={(e) => setForm((prev) => ({ ...prev, endDate: e.target.value }))} />
                       <TextField label="Due date" type="date" value={form.dueDate} onChange={(e) => setForm((prev) => ({ ...prev, dueDate: e.target.value }))} />
                     </div>
                   </section>
@@ -368,12 +374,12 @@ const ProjectManagementPage = () => {
               </div>
               <div className="flex flex-wrap gap-2">
                 {canManageProjects && <Button size="sm" variant="secondary" onClick={() => openEdit(project)} leftIcon={<PencilLine className="h-3.5 w-3.5" />}>Edit</Button>}
-                <Button size="sm" variant="ghost" onClick={() => { setSelectedProject(project); setRemarkState((prev) => ({ ...prev, [project._id]: { draft: '', editingRemarkId: null } })); }} leftIcon={<MessageSquareText className="h-3.5 w-3.5" />}>Remarks</Button>
+                <Button size="sm" variant="ghost" onClick={() => document.getElementById(`remarks-${project._id}`)?.focus()} leftIcon={<MessageSquareText className="h-3.5 w-3.5" />}>Remarks</Button>
               </div>
             </div>
 
             <div className="mt-6 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div tabIndex={-1} id={`remarks-${project._id}`} className="scroll-mt-36 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-semibold text-slate-900">Recent remarks</h4>
                   <span className="text-xs text-slate-400">Timeline history</span>
