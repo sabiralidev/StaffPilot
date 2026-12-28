@@ -99,8 +99,8 @@ export const AttendanceCard = ({
     : 'text-slate-600 bg-slate-100 border-slate-200';
 
   return (
-    <div className={`card ${compact ? 'p-5' : 'p-6'} card-hover`}>
-      <div className="flex items-start justify-between gap-4 mb-5">
+    <div className={`sp-attendance-card card ${compact ? 'p-5' : 'p-6'} card-hover`}>
+      <div className="sp-attendance-card-heading flex items-start justify-between gap-3 mb-5">
         <div className="flex items-start gap-3">
           <div className="h-11 w-11 rounded-xl border border-brand-200 bg-brand-50 flex items-center justify-center text-brand-600">
             <CalendarCheck className="h-5 w-5" />
@@ -135,7 +135,7 @@ export const AttendanceCard = ({
         </div>
       ) : (
         <>
-          <div className={`grid ${compact ? 'grid-cols-2 gap-3' : 'grid-cols-3 gap-4'} mb-5`}>
+          <div className="sp-attendance-times mb-5">
             <div className="order-1 rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 mb-1.5">
                 Check In
@@ -166,7 +166,7 @@ export const AttendanceCard = ({
                 </p>
               </div>
             </div>
-            <div className={`${compact ? 'col-span-2 sm:col-span-1' : ''} order-2 rounded-xl border border-slate-200 bg-slate-50 p-4`}>
+            <div className="sp-attendance-duration order-2 rounded-xl border border-brand-200 bg-brand-50 p-4">
               <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 mb-1.5">
                 Duration
               </p>
@@ -180,7 +180,7 @@ export const AttendanceCard = ({
           </div>
 
           {(canCheckIn || canPause || canResume || canCheckOut) && (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div className="sp-attendance-actions flex flex-wrap items-stretch gap-2">
               {canCheckIn && (
                 <Button
                   variant="primary"
@@ -223,7 +223,7 @@ export const AttendanceCard = ({
           )}
 
           {checkIn && !checkOut && (
-            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-brand-200 bg-brand-50 p-3">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-brand-700">Working Time</p>
                 <p className="mt-1 text-lg font-semibold text-slate-900">{formatDurationWithSeconds(workingMilliseconds || workingMinutes * 60000)}</p>
@@ -237,7 +237,7 @@ export const AttendanceCard = ({
           )}
 
           {checkOut && (
-            <div className={`rounded-xl border p-4 ${metTarget ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
+            <div className={`mt-4 rounded-xl border p-4 ${metTarget ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
               <div className="flex items-center gap-3">
                 <div className={`h-9 w-9 rounded-lg border flex items-center justify-center ${metTarget ? 'bg-emerald-100 border-emerald-200 text-emerald-600' : 'bg-amber-100 border-amber-200 text-amber-700'}`}>
                   <CalendarCheck className="h-4 w-4" />

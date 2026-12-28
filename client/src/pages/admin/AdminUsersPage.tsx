@@ -306,7 +306,7 @@ export const AdminUsersPage = () => {
   }));
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
+    <div className="page-shell space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-brand-600 uppercase tracking-wider mb-1">

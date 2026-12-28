@@ -43,14 +43,14 @@ const toastOptions = {
   position: 'top-right' as const,
   style: {
     background: '#ffffff',
-    color: '#0f172a',
-    border: '1px solid #e2e8f0',
+    color: '#22253b',
+    border: '1px solid #e4e4ef',
     borderRadius: '10px',
     fontSize: '13px',
     padding: '10px 14px',
     boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
   },
-  success: { iconTheme: { primary: '#dc2626', secondary: '#fff' } },
+  success: { iconTheme: { primary: '#168c7d', secondary: '#fff' } },
   error: { duration: 5000 },
 };
 

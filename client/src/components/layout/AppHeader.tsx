@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NotificationRecord } from '../../types/api';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, useNotifications } from '../../context/AuthContext';
 import { ROLE_LABELS, ROLE_BADGE_CLASS, ROLES } from '../../constants/roles';
-import { Menu, Bell, ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
-import BrandMark from '../ui/BrandMark';
+import { Menu, Bell, ChevronDown, LogOut, Settings, UserRound, CalendarDays, ChevronRight } from 'lucide-react';
 import { notificationApi } from '../../api/endpoints';
 
-const AppHeader = ({ title, subtitle, onMenu }: { title: string; subtitle?: string; onMenu: () => void }) => {
+const AppHeader = ({ title, onMenu }: { title: string; subtitle?: string; onMenu: () => void }) => {
   const { user, logout, isLoggingOut } = useAuth();
   const { notifications, unreadCount, refreshNotifications } = useNotifications();
   const navigate = useNavigate();
+  const location = useLocation();
+  const pageNames: Record<string, string> = { dashboard: 'Overview', users: 'Users & roles', teams: 'Teams', projects: 'Projects', attendance: 'Attendance', settings: 'Settings', notifications: 'Notifications', interns: 'Interns', tasks: 'Tasks' };
+  const currentSection = pageNames[location.pathname.split('/')[2]] || 'Overview';
+  const workspaceTitle = user?.role === ROLES.SUPER_ADMIN ? 'Admin workspace' : user?.role === ROLES.TEAM_LEAD ? 'Team lead workspace' : 'My workspace';
+  const currentDate = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const initials = user?.fullName?.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'U';
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -70,24 +75,18 @@ const AppHeader = ({ title, subtitle, onMenu }: { title: string; subtitle?: stri
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 min-h-[68px] border-b border-slate-200/90 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:px-6">
+    <header className="sp-header sticky top-0 z-30 px-4 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between gap-3">
         <button type="button" aria-label="Open navigation" aria-haspopup="dialog" onClick={onMenu}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-md hover:bg-slate-100 lg:hidden">
           <Menu size={20} />
         </button>
-        <div className="min-w-0 flex-1">
-          <div className="mb-1 hidden lg:flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-brand-600">
-            <span className="flex h-9 w-9 items-center justify-center">
-              <BrandMark className="h-9 w-9" />
-            </span>
-            StaffPilot workspace
-          </div>
-          <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>
-          {subtitle && <p className="hidden sm:block truncate text-xs text-slate-500">{subtitle}</p>}
+        <div className="sp-breadcrumb min-w-0 flex-1" aria-label={title}>
+          <span className="truncate">{workspaceTitle}</span><ChevronRight size={13} className="shrink-0" /><span className="sp-breadcrumb-current truncate" aria-current="page">{currentSection}</span>
         </div>
 
-        <div ref={menuRef} className="flex items-center gap-2 sm:gap-3">
+        <div ref={menuRef} className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="sp-header-date hidden md:flex"><CalendarDays size={15} />{currentDate}</div>
           <div className="relative">
             <button
               type="button"
@@ -95,10 +94,10 @@ const AppHeader = ({ title, subtitle, onMenu }: { title: string; subtitle?: stri
                 setOpen((v) => !v);
                 setProfileOpen(false);
               }}
-              className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-transparent bg-white text-slate-600 transition-colors duration-150 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="sp-header-icon relative"
               aria-label="Notifications"
             >
-              <Bell className="h-6 w-6 stroke-[2.25]" />
+              <Bell className="h-5 w-5 stroke-[1.8]" />
               {unreadCount > 0 && (
                 <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-white bg-brand-600 px-1 text-[9px] font-bold leading-none text-white">
                   {unreadCount > 9 ? '9+' : unreadCount}
@@ -107,7 +106,7 @@ const AppHeader = ({ title, subtitle, onMenu }: { title: string; subtitle?: stri
             </button>
 
             {open && (
-              <div className="fixed right-4 top-16 max-h-[calc(100dvh-5rem)] !overflow-y-auto lg:absolute lg:right-0 lg:top-14 lg:max-h-[calc(100dvh-8rem)] z-40 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+              <div className="fixed right-4 top-16 max-h-[calc(100dvh-5rem)] !overflow-y-auto lg:absolute lg:right-0 lg:top-14 lg:max-h-[calc(100dvh-8rem)] z-40 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-panel">
                 <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-3.5 py-3">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900">Notifications</h3>
@@ -168,19 +167,19 @@ const AppHeader = ({ title, subtitle, onMenu }: { title: string; subtitle?: stri
               }}
               aria-expanded={profileOpen}
               aria-label="Open profile menu"
-              className="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:gap-2.5"
+              className="sp-profile-trigger"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-xs font-semibold text-brand-700">
-                {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
+              <span className="sp-header-avatar">
+                {initials}
               </span>
-              <span className="hidden sm:block min-w-0">
+              <span className="hidden xl:block min-w-0">
                 <span className="block max-w-[8rem] truncate text-xs font-semibold leading-5 text-slate-900 sm:max-w-[12rem]">{user?.fullName}</span>
               </span>
               <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {profileOpen && (
-              <div className="fixed right-4 top-16 max-h-[calc(100dvh-5rem)] !overflow-y-auto lg:absolute lg:right-0 lg:top-14 lg:max-h-[calc(100dvh-8rem)] z-40 w-[min(260px,calc(100vw-2rem))] overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+              <div className="fixed right-4 top-16 max-h-[calc(100dvh-5rem)] !overflow-y-auto lg:absolute lg:right-0 lg:top-14 lg:max-h-[calc(100dvh-8rem)] z-40 w-[min(260px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-panel">
                 <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">

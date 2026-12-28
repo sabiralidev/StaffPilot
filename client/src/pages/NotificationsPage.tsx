@@ -108,7 +108,7 @@ const NotificationsPage = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-9 items-center gap-2 border border-slate-200 bg-white px-3 text-xs text-slate-600">
+          <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-600">
             <span className="font-medium text-slate-900">{unreadCount}</span>
             unread
           </div>
@@ -134,7 +134,7 @@ const NotificationsPage = () => {
         </div>
       </div>
 
-      <div className="overflow-hidden border border-slate-200 bg-white shadow-card">
+      <div className="card overflow-hidden">
         <div className="flex min-h-12 items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 sm:px-5">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
             <Bell className="h-3.5 w-3.5" />
@@ -164,7 +164,7 @@ const NotificationsPage = () => {
           </div>
         ) : notifications.length === 0 ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center border-dashed border-slate-200 bg-slate-50 px-5 text-center">
-            <div className="flex h-11 w-11 items-center justify-center border border-slate-200 bg-white text-slate-500">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500">
               <Sparkles className="h-5 w-5" />
             </div>
             <h3 className="mt-4 text-base font-semibold text-slate-900">No notifications yet</h3>
@@ -180,7 +180,7 @@ const NotificationsPage = () => {
                 onClick={() => void openNotification(notification)}
               >
                 {!notification.isRead && <span className="absolute inset-y-0 left-0 w-0.5 bg-brand-600" />}
-                <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border ${notification.isRead ? 'border-slate-200 bg-slate-50 text-slate-500' : 'border-brand-200 bg-white text-brand-600'}`}>
+                <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${notification.isRead ? 'border-slate-200 bg-slate-50 text-slate-500' : 'border-brand-200 bg-white text-brand-600'}`}>
                   <Bell className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 flex-1">

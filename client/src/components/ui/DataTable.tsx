@@ -104,7 +104,7 @@ export const DataTable = ({
       ) : (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
+            <table className="sp-data-table w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
                   {columns.map((col, colIdx) => {
@@ -115,7 +115,7 @@ export const DataTable = ({
                       <th
                         key={key}
                         scope="col"
-                        className={`px-6 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500 ${
+                        className={`px-6 py-3.5 text-left text-xs font-semibold tracking-normal text-slate-600 ${
                           isSortable ? 'cursor-pointer select-none hover:text-slate-700 transition-colors' : ''
                         } ${col.className || ''}`}
                         style={{ width: col.width, minWidth: col.minWidth }}

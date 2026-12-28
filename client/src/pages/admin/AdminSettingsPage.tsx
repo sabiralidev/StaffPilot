@@ -127,7 +127,7 @@ const AdminSettingsPage = () => {
 
   return (
     <div className="page-shell space-y-6">
-      <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-brand-600">System</p>
@@ -146,7 +146,7 @@ const AdminSettingsPage = () => {
           {settingCards.map((card) => {
             const Icon = card.icon;
             return (
-              <div key={card.id} className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+              <div key={card.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
                 <div className="mb-4 flex items-center gap-3">
                   <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${card.tone}`}>
                     <Icon className="h-5 w-5" />
@@ -252,7 +252,7 @@ const AdminSettingsPage = () => {
         </div>
 
         <div className="space-y-6">
-          <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
                 <Sparkles className="h-5 w-5" />
@@ -287,7 +287,7 @@ const AdminSettingsPage = () => {
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                 <Zap className="h-5 w-5" />

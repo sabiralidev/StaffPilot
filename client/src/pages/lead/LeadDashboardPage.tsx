@@ -137,30 +137,24 @@ export const LeadDashboardPage = () => {
   );
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div className="page-shell sp-lead-dashboard space-y-5">
+      <div className="sp-page-heading">
         <div>
-          <p className="text-xs font-medium text-brand-600 uppercase tracking-wider mb-1">
-            Team Workspace
-          </p>
-          <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">
-            Hi, {user?.fullName?.split(' ')[0] || 'Lead'}
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Dashboard showing your team, attendance, and upcoming responsibilities.
-          </p>
+          <h2>Team overview</h2>
+          <p className="mt-1 text-sm text-slate-500">Welcome, {user?.fullName?.split(' ')[0] || 'Lead'}.</p>
+
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Link
             to="/lead/attendance"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-600 text-xs font-medium transition-colors"
+            className="btn-primary"
           >
             <CalendarCheck className="h-3.5 w-3.5" />
             Team Attendance
           </Link>
           <Link
             to="/lead/interns"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 text-xs font-medium transition-colors"
+            className="btn-secondary"
           >
             <Users className="h-3.5 w-3.5" />
             My Interns
@@ -185,23 +179,7 @@ export const LeadDashboardPage = () => {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div className="xl:col-span-1">
-              <AttendanceCard
-                today={myToday.data}
-                loading={myToday.isLoading}
-                onCheckIn={() => checkInMut.mutate()}
-                onCheckOut={() => checkOutMut.mutate()}
-                onPause={() => pauseMut.mutate()}
-                onResume={() => resumeMut.mutate()}
-                checkingIn={checkInMut.isPending}
-                checkingOut={checkOutMut.isPending}
-                pausing={pauseMut.isPending}
-                resuming={resumeMut.isPending}
-                title="My Attendance Today"
-              />
-            </div>
-            <div className="xl:col-span-2 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="sp-lead-kpis">
               {statCards.map((card) => {
                 const Icon = card.icon;
                 return (
@@ -246,10 +224,8 @@ export const LeadDashboardPage = () => {
                 );
               })}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div className="xl:col-span-2 card p-6">
+          <div className="sp-lead-main">
+            <div className="min-w-0 card p-5 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">
@@ -261,13 +237,10 @@ export const LeadDashboardPage = () => {
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-slate-500 uppercase tracking-wider font-medium">
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span className="h-2 w-2 rounded-full bg-brand-600" />
                     Present
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-amber-600" />
-                    Half
-                  </span>
+
                 </div>
               </div>
               <div className="divider mb-4" />
@@ -278,57 +251,56 @@ export const LeadDashboardPage = () => {
                   {monthlyError ? 'Attendance could not be loaded.' : 'No attendance recorded this month.'}
                 </p>
               ) : (
-                <div className="flex items-end gap-1.5 h-44 overflow-x-auto px-1 pb-3">
-                  {monthly.daily.map((d) => {
+                <div className="sp-monthly-scroll">
+                  <div className="sp-monthly-chart">
+                  {monthly.daily.map((d, index) => {
                     const val = d.present;
                     const pct = (val / maxPresent) * 100;
                     return (
                       <div
                         key={d.date}
-                        className="flex-1 flex flex-col items-center gap-1.5 min-w-9"
+                        className="sp-monthly-column"
+                        tabIndex={0}
                         title={`${d.date} — present: ${d.present}, late: ${d.late}, hours: ${(d.totalMinutes / 60).toFixed(1)}h`}
                       >
-                        <div className="w-full flex flex-col gap-0.5 justify-end" style={{ height: '128px' }}>
+                        <div className="sp-monthly-track">
                           <div
-                            className="w-full rounded-t-md bg-emerald-500 transition-all hover:bg-emerald-600"
+                            className="w-full rounded-sm bg-brand-600 transition-colors hover:bg-brand-700"
                             style={{
                               height: `${pct}%`,
                             }}
                           />
                         </div>
-                        <span className="text-xs text-slate-600 truncate w-full text-center">
-                          {d.date.slice(5)}
+                        <span className="sp-monthly-label">
+                          {index === 0 || (index + 1) % 5 === 0 || index === monthly.daily.length - 1 ? d.date.slice(-2) : ''}
                         </span>
                       </div>
                     );
                   })}
+                  </div>
                 </div>
               )}
             </div>
 
-            <div className="card p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900">Department</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Team & project info</p>
-                </div>
-              </div>
-              <div className="divider mb-4" />
-              <InfoRow label="Team" value={user?.teamInfo?.teamName || '—'} />
-              <InfoRow label="Department" value={user?.teamInfo?.department || '—'} />
-              <InfoRow label="Focus" value={user?.teamInfo?.projectFocus || '—'} />
-              <div className="divider my-4" />
-              <div className="grid grid-cols-2 gap-3">
-                <Pill label="Team Leads" value={stats?.teamLeads ?? 0} tone="brand" />
-                <Pill label="Interns" value={stats?.interns ?? 0} tone="emerald" />
-                <Pill label="Checked-in" value={overview?.totalPresent ?? 0} tone="brand" />
-                <Pill label="Inactive" value={stats?.inactiveUsers ?? 0} tone="red" />
-              </div>
+            <div className="min-w-0">
+              <AttendanceCard
+                today={myToday.data}
+                loading={myToday.isLoading}
+                onCheckIn={() => checkInMut.mutate()}
+                onCheckOut={() => checkOutMut.mutate()}
+                onPause={() => pauseMut.mutate()}
+                onResume={() => resumeMut.mutate()}
+                checkingIn={checkInMut.isPending}
+                checkingOut={checkOutMut.isPending}
+                pausing={pauseMut.isPending}
+                resuming={resumeMut.isPending}
+                title="My Attendance Today"
+              />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div className="xl:col-span-2 card p-6">
+          <div className="sp-lead-bottom">
+            <div className="card min-w-0 p-5 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">My Team Members</h3>
@@ -338,7 +310,7 @@ export const LeadDashboardPage = () => {
                 </div>
                 <Link
                   to="/lead/interns"
-                  className="text-xs font-medium text-emerald-600 hover:text-emerald-700 transition-colors"
+                  className="sp-view-link"
                 >
                   Manage team →
                 </Link>
@@ -360,7 +332,7 @@ export const LeadDashboardPage = () => {
                       className="flex items-center justify-between py-3 gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 font-semibold text-sm border border-emerald-200">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 font-semibold text-sm border border-brand-200">
                           {m.fullName?.charAt(0)?.toUpperCase()}
                         </div>
                         <div className="min-w-0">
@@ -390,6 +362,25 @@ export const LeadDashboardPage = () => {
               )}
             </div>
 
+            <div className="card p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900">Department</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Team & project info</p>
+                </div>
+              </div>
+              <div className="divider mb-4" />
+              <InfoRow label="Team" value={user?.teamInfo?.teamName || '—'} />
+              <InfoRow label="Department" value={user?.teamInfo?.department || '—'} />
+              <InfoRow label="Focus" value={user?.teamInfo?.projectFocus || '—'} />
+              <div className="divider my-4" />
+              <div className="grid grid-cols-2 gap-3">
+                <Pill label="Team Leads" value={stats?.teamLeads ?? 0} tone="brand" />
+                <Pill label="Interns" value={stats?.interns ?? 0} tone="emerald" />
+                <Pill label="Checked-in" value={overview?.totalPresent ?? 0} tone="brand" />
+                <Pill label="Inactive" value={stats?.inactiveUsers ?? 0} tone="red" />
+              </div>
+            </div>
             <div className="card p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
