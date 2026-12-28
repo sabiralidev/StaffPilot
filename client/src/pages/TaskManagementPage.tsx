@@ -281,7 +281,7 @@ const TaskManagementPage = () => {
 
   return (
     <div className="page-shell space-y-6">
-      <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-100 text-brand-600 ring-1 ring-brand-200">
@@ -302,7 +302,7 @@ const TaskManagementPage = () => {
 
       <div className={`grid gap-6 ${canCreateTask ? 'xl:grid-cols-[420px_minmax(0,1fr)]' : 'xl:grid-cols-1'}`}>
         {canCreateTask ? (
-          <form onSubmit={submitTask} className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+          <form onSubmit={submitTask} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Task Form</p>
@@ -412,7 +412,7 @@ const TaskManagementPage = () => {
           </form>
         ) : null}
 
-        <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
           <div className="mb-5 flex items-center justify-between">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Overview</p>

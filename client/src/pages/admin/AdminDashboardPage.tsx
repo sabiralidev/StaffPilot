@@ -1,474 +1,251 @@
+import { useState } from 'react';
 import {
-  Users,
-  ShieldCheck,
-  UserCog,
-  FolderKanban,
-  TrendingUp,
-  CalendarCheck,
-  UserCheck,
-  UserX,
-  Clock,
-  Activity,
+  Users, UserCog, FolderKanban, CalendarCheck, UserCheck, UserX,
+  Clock, CalendarDays, ArrowUpRight, Activity,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
-  useDashboardStats,
-  useCurrentUser,
-  useAttendanceMonthly,
-  useAttendanceTodayOverview,
-  useAttendanceHistory,
+  useDashboardStats, useAttendanceMonthly, useAttendanceTodayOverview, useAttendanceHistory,
 } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
 import { Skeleton, CardSkeleton } from '../../components/ui/Skeleton';
-import { ROLE_LABELS, ROLE_BADGE_CLASS, ROLES } from '../../constants/roles';
+import { ROLE_LABELS, ROLE_BADGE_CLASS, type Role } from '../../constants/roles';
 
-const formatDate = (d) => {
-  if (!d) return '—';
-  try {
-    return new Date(d).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '—';
-  }
+type Day = { date: string; present: number; half: number; leave: number; totalMinutes: number };
+type StaffMember = { _id?: string; id?: string; fullName?: string; username?: string; role?: Role; teamInfo?: { teamName?: string }; createdAt?: string };
+type AttendanceRecord = { _id?: string; id?: string; user?: StaffMember; date?: string; checkIn?: string; checkOut?: string; status?: string };
+type DashboardStats = { totalUsers: number; inactiveUsers: number; teamLeads: number; interns: number; recentRegistrations?: StaffMember[] };
+type MonthlyReport = { monthLabel?: string; daily?: Day[]; totalWorkedHours: number; totalExpectedHours: number; attendancePercentage: number };
+type TodayOverview = { totalUsers: number; totalPresent: number; totalAbsent: number; records?: AttendanceRecord[] };
+type HistoryPage = { data?: AttendanceRecord[] };
+type ChartRange = 'recent' | 'month';
+
+const formatDate = (date?: string) => {
+  if (!date) return '—';
+  const value = new Date(date);
+  return Number.isNaN(value.getTime()) ? '—' : value.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+};
+const formatTime = (date?: string) => {
+  if (!date) return '—';
+  const value = new Date(date);
+  return Number.isNaN(value.getTime()) ? '—' : value.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+};
+const initials = (name?: string) => name?.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'U';
+
+const AVATAR_COLORS = ['sp-avatar-0', 'sp-avatar-1', 'sp-avatar-2'];
+
+const STATUS_STYLE: Record<string, string> = {
+  present: 'text-emerald-700 bg-emerald-50',
+  paused: 'text-amber-700 bg-amber-50',
+  absent: 'text-red-700 bg-red-50',
+  half_day: 'text-amber-700 bg-amber-50',
+  leave: 'text-brand-700 bg-brand-50',
+};
+const STATUS_LABEL: Record<string, string> = {
+  present: 'Present', paused: 'Paused', absent: 'Absent', half_day: 'Half day', leave: 'Leave',
 };
 
-const formatTime = (d) => {
-  if (!d) return '—';
-  try {
-    return new Date(d).toLocaleTimeString(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return '—';
-  }
-};
+const MetricCard = ({ label, value, icon: Icon, subtitle }: {
+  label: string; value: number | string; icon: typeof Users; subtitle?: string;
+}) => (
+  <div className="sp-metric card">
+    <div className="min-w-0">
+      <p className="sp-metric-label">{label}</p>
+      <p className="sp-metric-value">{value}</p>
+      {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
+    </div>
+    <span className="sp-metric-icon"><Icon size={19} strokeWidth={1.85} /></span>
+  </div>
+);
 
-const STATUS_STYLE = {
-  present: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-  absent: 'text-red-700 bg-red-50 border-red-200',
-  half_day: 'text-amber-700 bg-amber-50 border-amber-200',
-  leave: 'text-brand-700 bg-brand-50 border-brand-200',
-};
-
-const STATUS_LABEL = {
-  present: 'Present',
-  absent: 'Absent',
-  half_day: 'Half Day',
-  leave: 'Leave',
-};
-
-export const AdminDashboardPage = () => {
-  const { data: user } = useCurrentUser();
-  const { data: stats, isLoading, isError } = useDashboardStats();
-  const { data: monthly, isLoading: monthlyLoading, isError: monthlyError } = useAttendanceMonthly({
-    year: String(new Date().getUTCFullYear()),
-    month: String(new Date().getUTCMonth() + 1).padStart(2, '0'),
-  });
-  const { data: overview, isLoading: overviewLoading } = useAttendanceTodayOverview({});
-  const { data: recentActivity, isLoading: activityLoading } = useAttendanceHistory({
-    limit: 5,
-  });
-
-  const statCards = [
-    {
-      label: 'Total Users',
-      value: typeof stats?.totalUsers === "number" ? stats.totalUsers : '—',
-      icon: Users,
-      tone: 'bg-brand-50 text-brand-700 border-brand-200',
-      subtitle: stats ? `Inactive: ${stats?.inactiveUsers ?? 0}` : undefined,
-    },
-    {
-      label: 'Team Leads',
-      value: stats?.teamLeads ?? 0,
-      icon: UserCog,
-      tone: 'bg-brand-50 text-brand-700 border-brand-200',
-    },
-    {
-      label: 'Interns',
-      value: stats?.interns ?? 0,
-      icon: FolderKanban,
-      tone: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    },
-    {
-      label: 'Checked In Today',
-      value: overview?.totalPresent ?? '—',
-      icon: UserCheck,
-      tone: 'bg-green-50 text-green-700 border-green-200',
-      subtitle: overviewLoading ? 'Loading…' : 'Live',
-    },
-    {
-      label: 'Absent Today',
-      value: overview?.totalAbsent ?? '—',
-      icon: UserX,
-      tone: 'bg-red-50 text-red-700 border-red-200',
-    },
-    {
-      label: 'Monthly Worked Hours',
-      value: typeof monthly?.totalWorkedHours === 'number' ? `${monthly.totalWorkedHours}h` : '—',
-      icon: Clock,
-      tone: 'bg-amber-50 text-amber-700 border-amber-200',
-      subtitle: monthly ? `${monthly.totalExpectedHours}h expected` : 'Current month',
-    },
-    {
-      label: 'Monthly Attendance',
-      value: `${monthly?.attendancePercentage ?? 0}%`,
-      icon: CalendarCheck,
-      tone: 'bg-brand-50 text-brand-700 border-brand-200',
-    },
-  ];
-
-  const maxPresent = Math.max(
-    1,
-    ...((monthly?.daily || []).map((d) => d.present) || [0])
-  );
-  const totalPresence = monthly?.daily?.length
-    ? monthly.daily.reduce((s, d) => s + d.present, 0)
-    : 0;
-  const avgPresence = monthly?.daily?.length ? totalPresence / monthly.daily.length : 0;
-  const avgPct = Math.min(100, (avgPresence / maxPresent) * 100);
-
+const AttendanceTrend = ({ days, loading, error, monthLabel }: {
+  days: Day[]; loading: boolean; error: boolean; monthLabel?: string;
+}) => {
+  const [range, setRange] = useState<ChartRange>('recent');
+  const today = new Date().toISOString().slice(0, 10);
+  const visible = range === 'month' ? days : days.filter(day => day.date <= today).slice(-7);
+  const max = Math.max(1, ...visible.map(day => day.present + day.half + day.leave));
   return (
-    <div className="page-shell space-y-6">
-      <div className="flex flex-col gap-4 rounded-[28px] border border-slate-200 bg-white p-6 shadow-card sm:flex-row sm:items-end sm:justify-between">
+    <section className="card sp-chart-panel">
+      <div className="sp-panel-heading">
         <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-brand-600">
-            Control Center
-          </p>
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Welcome back, {user?.fullName?.split(' ')[0] || 'Admin'}
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Overview of your organization, team health, and attendance trends.
-          </p>
+          <h3 className="sp-panel-title">Attendance trend</h3>
+          <p className="sp-panel-caption">{monthLabel || 'Current month'} · staff records</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            to="/admin/attendance"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-500/20 bg-brand-500/10 px-3.5 py-2 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-500/20"
-          >
-            <CalendarCheck className="h-3.5 w-3.5" />
-            Attendance Console
-          </Link>
-          <div className={`badge-role ${ROLE_BADGE_CLASS[user?.role]}`}>
-            <ShieldCheck className="h-3 w-3" />
-            {ROLE_LABELS[user?.role]}
-          </div>
-        </div>
+        <select aria-label="Attendance chart date range" className="sp-chart-select" value={range} onChange={event => setRange(event.target.value as ChartRange)}>
+          <option value="recent">Latest 7 days</option>
+          <option value="month">This month</option>
+        </select>
       </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Spinner size={28} className="text-brand-500" />
-        </div>
-      ) : isError ? (
-        <div className="card p-6 text-center text-sm text-slate-500">
-          Unable to load dashboard stats. Please refresh.
-        </div>
+      {loading ? <Skeleton className="h-48 w-full" /> : error ? (
+        <div className="sp-empty">Attendance data could not be loaded.</div>
+      ) : !visible.length ? (
+        <div className="sp-empty">No attendance records for this period.</div>
       ) : (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {statCards.map((card) => {
-              const Icon = card.icon;
+        <div className="sp-chart-scroll">
+          <div className="sp-column-chart" style={{ minWidth: range === 'month' ? '620px' : '0' }}>
+            <div className="sp-chart-grid" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+            {visible.map((day, index) => {
+              const date = new Date(day.date + 'T00:00:00Z');
+              const label = range === 'recent'
+                ? date.toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })
+                : day.date.slice(-2);
+              const title = `${day.date}: ${day.present} full, ${day.half} half days, ${day.leave} leave, ${(day.totalMinutes / 60).toFixed(1)} hours`;
               return (
-                <div key={card.label} className="stat-card">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-                        {card.label}
-                      </p>
-                      <p className="mt-2 text-3xl font-bold text-slate-900 tracking-tight">
-                        {card.value}
-                      </p>
-                      <div className="mt-2 flex items-center gap-1 text-xs">
-                        <TrendingUp className="h-3 w-3 text-emerald-600" />
-                        <span className="text-slate-400">
-                          {card.subtitle ?? 'Live count'}
-                        </span>
-                      </div>
-                    </div>
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-xl border ${card.tone}`}
-                    >
-                      <Icon className="h-5 w-5" />
+                <div key={day.date} className="sp-chart-column" tabIndex={0} aria-label={title} title={title}>
+                  <div className="sp-chart-track">
+                    <div className="sp-chart-stack">
+                      <div className="sp-chart-full" style={{ height: `${day.present / max * 100}%` }} />
+                      <div className="sp-chart-half" style={{ height: `${day.half / max * 100}%` }} />
+                      <div className="sp-chart-leave" style={{ height: `${day.leave / max * 100}%` }} />
                     </div>
                   </div>
+                  <span className="sp-chart-day">{range === 'recent' || index % 5 === 0 || index === visible.length - 1 ? label : ''}</span>
                 </div>
               );
             })}
           </div>
+        </div>
+      )}
+      <div className="sp-chart-legend">
+        <span><i className="sp-legend-dot sp-chart-full" /> Full</span>
+        <span><i className="sp-legend-dot sp-chart-half" /> Half day</span>
+        <span><i className="sp-legend-dot sp-chart-leave" /> Leave</span>
+      </div>
+    </section>
+  );
+};
 
-          <div className="card p-5 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-              <div>
-                <h3 className="text-base font-semibold text-slate-900">Attendance Analytics</h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Calendar-month attendance for {monthly?.monthLabel || 'the current month'}
-                </p>
-              </div>
-              <div className="flex items-center gap-4 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
-                  Full
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />
-                  Half
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-brand-500" />
-                  Leave
-                </span>
-                <span className="hidden sm:inline-flex items-center gap-1.5 border-l border-slate-200 pl-4">
-                  <span className="h-[2px] w-5 border-t-2 border-dashed border-amber-500" />
-                  Avg ({avgPresence.toFixed(1)})
-                </span>
-              </div>
-            </div>
-            <div className="divider mb-4" />
-             {monthlyLoading ? (
-                <CardSkeleton count={1} />
-              ) : !monthly?.daily?.length ? (
-                <p role="status" className="py-8 text-center text-sm text-slate-600">
-                  {monthlyError ? 'Attendance could not be loaded.' : 'No attendance recorded this month.'}
-                </p>
-            ) : (
-              <div className="relative h-52 sm:h-56">
-                <div className="absolute left-0 right-0 top-0 bottom-5 flex flex-col justify-between pointer-events-none">
-                  {[100, 75, 50, 25, 0].map((t) => (
-                    <div key={t} className="flex items-center gap-2">
-                      <span className="text-[10px] font-medium text-slate-400 w-7 text-right shrink-0 tabular-nums">
-                        {t === 0 ? '0' : (t / 100 * maxPresent).toFixed(maxPresent < 5 ? 1 : 0)}
-                      </span>
-                      <div className={`flex-1 border-t ${t === 0 ? 'border-slate-200' : 'border-dashed border-slate-100'}`} />
-                    </div>
-                  ))}
-                </div>
-                {avgPresence > 0 && (
-                  <div
-                    className="absolute left-9 right-0 border-t-2 border-dashed border-amber-400/70 z-10 pointer-events-none"
-                    style={{ bottom: `calc(1.25rem + ${avgPct}%)` }}
-                  >
-                    <span className="absolute -top-4 right-0 text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 rounded-md px-1.5 py-0.5">
-                      Avg {avgPresence.toFixed(1)}
-                    </span>
-                  </div>
-                )}
-                <div className="absolute left-9 right-0 top-0 bottom-5 flex items-end gap-0.5 sm:gap-1">
-                  {monthly.daily.map((d) => {
-                    const val = d.present + d.half * 0.5;
-                    const pct = (val / maxPresent) * 100;
-                    const presentH = Math.max(d.present > 0 ? 4 : 0, (d.present / maxPresent) * 100);
-                    const halfH = Math.max(d.half > 0 ? 3 : 0, (d.half * 0.5 / maxPresent) * 100);
-                    const leaveH = Math.max(d.leave > 0 ? 2 : 0, (d.leave * 0.25 / maxPresent) * 100);
-                    const isPeak = val === maxPresent && val > 0;
-                    return (
-                      <div
-                        key={d.date}
-                        tabIndex={0} aria-label={`${d.date}, ${d.present} present`} className="group relative flex-1 flex flex-col items-center min-w-0 h-full"
-                      >
-                        <div
-                          className="absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity"
-                          style={{ bottom: `calc(${Math.max(4, pct)}% + 8px)` }}
-                        >
-                          <div className="bg-slate-900 text-white text-[11px] font-medium rounded-lg px-2.5 py-2 shadow-lg whitespace-nowrap">
-                            <div className="text-[10px] text-slate-300 mb-1 border-b border-slate-700 pb-1">{d.date}</div>
-                            <div className="flex items-center gap-2 text-slate-100">
-                              <span className="inline-flex items-center gap-1">
-                                <span className="h-2 w-2 rounded-sm bg-emerald-500" />
-                                Full: {d.present}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 text-slate-100">
-                              <span className="inline-flex items-center gap-1">
-                                <span className="h-2 w-2 rounded-sm bg-amber-500" />
-                                Half: {d.half}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 text-slate-100">
-                              <span className="inline-flex items-center gap-1">
-                                <span className="h-2 w-2 rounded-sm bg-brand-500" />
-                                Leave: {d.leave}
-                              </span>
-                            </div>
-                            <div className="mt-1 pt-1 border-t border-slate-700 text-[10px] text-slate-300">
-                              Hours: {(d.totalMinutes / 60).toFixed(1)}h
-                            </div>
-                          </div>
-                          <div className="w-2 h-2 bg-slate-900 rotate-45 -mt-1 mx-auto" />
-                        </div>
-                        <div className="w-full flex-1 flex flex-col gap-0.5 justify-end relative">
-                          {d.leave > 0 && (
-                            <div
-                              className="w-full rounded bg-brand-500/70 shadow-[0_1px_2px_rgba(220,38,38,0.25)]"
-                              style={{ height: `${leaveH}%` }}
-                            />
-                          )}
-                          {d.half > 0 && (
-                            <div
-                              className={`w-full rounded ${isPeak ? 'ring-1 ring-amber-300/70' : ''} bg-amber-500`}
-                              style={{ height: `${halfH}%` }}
-                            />
-                          )}
-                          <div
-                            className={`w-full rounded-t-md rounded-b-sm shadow-[0_2px_4px_-2px_rgba(16,185,129,0.45)] transition-all duration-300 group-hover:shadow-[0_4px_10px_-2px_rgba(16,185,129,0.6)] ${
-                              isPeak
-                                ? 'bg-emerald-600 ring-2 ring-emerald-200/80'
-                                : 'bg-emerald-500 group-hover:bg-emerald-600'
-                            }`}
-                            style={{ height: `${presentH}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="absolute left-9 right-0 bottom-0 flex gap-0.5 sm:gap-1">
-                  {monthly.daily.map((d, index: number) => {
-                    const showDay = index % 5 === 0;
-                    return (
-                      <span key={d.date} className="min-w-0 flex-1 text-center text-[11px] font-medium tabular-nums text-slate-600">
-                        {showDay && d.date.slice(-2)}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+const AttendanceMix = ({ checkedIn, leave, absent, loading, unavailable }: {
+  checkedIn: number; leave: number; absent: number; loading: boolean; unavailable: boolean;
+}) => {
+  const total = checkedIn + leave + absent;
+  const checkedPct = total ? checkedIn / total * 100 : 0;
+  const leavePct = total ? leave / total * 100 : 0;
+  const segments = [
+    { label: 'Checked in', value: checkedIn, color: 'sp-chart-full' },
+    { label: 'On leave', value: leave, color: 'sp-chart-leave' },
+    { label: 'Not checked in', value: absent, color: 'sp-chart-half' },
+  ];
+  const gradient = total
+    ? `conic-gradient(var(--sp-indigo) 0 ${checkedPct}%, var(--sp-teal) ${checkedPct}% ${checkedPct + leavePct}%, var(--sp-amber) ${checkedPct + leavePct}% 100%)`
+    : 'var(--sp-chart-track)';
+  return (
+    <section className="card sp-chart-panel sp-attendance-mix">
+      <h3 className="sp-panel-title">Today's attendance</h3>
+      {loading ? <div className="grid place-items-center py-4"><Skeleton className="h-36 w-36 rounded-full" /></div> : unavailable ? (
+        <div className="sp-empty">Today's data is unavailable.</div>
+      ) : (
+        <>
+          <div className="sp-donut" role="img" aria-label={segments.map(s => `${s.label}: ${s.value}`).join(', ')} style={{ background: gradient }}>
+            <div className="sp-donut-center"><strong>{checkedIn}</strong><span>Checked in</span></div>
           </div>
-
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div className="xl:col-span-2 card p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900">Recent Registrations</h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Latest accounts added to the platform
-                  </p>
-                </div>
-                <Link
-                  to="/admin/users"
-                  className="text-xs font-medium text-brand-600 hover:text-brand-700 transition-colors"
-                >
-                  Manage users →
-                </Link>
-              </div>
-              <div className="divider mb-3" />
-              {(stats?.recentRegistrations || []).length === 0 ? (
-                <div className="text-center py-10 text-sm text-slate-400">
-                  No registrations yet.
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-200">
-                  {stats.recentRegistrations.map((r) => (
-                    <div key={r.id || r._id} className="flex items-center justify-between py-3 gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-medium text-sm border ${
-                            r.role === ROLES.SUPER_ADMIN
-                              ? 'bg-red-50 text-red-600 border-red-200'
-                              : r.role === ROLES.TEAM_LEAD
-                              ? 'bg-brand-50 text-brand-600 border-brand-200'
-                              : 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                          }`}
-                        >
-                          {r.fullName?.charAt(0)?.toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-900 truncate">{r.fullName}</p>
-                          <p className="text-xs text-slate-400 truncate">
-                            @{r.username} · {r.teamInfo?.teamName || '—'}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className={`badge-role ${ROLE_BADGE_CLASS[r.role]}`}>
-                          {ROLE_LABELS[r.role]}
-                        </span>
-                        <span className="text-xs text-slate-400 hidden sm:inline">
-                          {formatDate(r.createdAt)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="card p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900">
-                    <span className="inline-flex items-center gap-2">
-                      <Activity className="h-4 w-4 text-brand-600" />
-                      Recent Activity
-                    </span>
-                  </h3>
-                  <p className="text-xs text-slate-600 mt-0.5">Latest attendance events</p>
-                </div>
-              </div>
-              <div className="divider mb-3" />
-              {activityLoading ? (
-                <div className="space-y-3">
-                  <Skeleton count={5} className="h-9" />
-                </div>
-              ) : (recentActivity?.data || []).length === 0 ? (
-                <div className="text-center py-10 text-sm text-slate-400">
-                  No activity yet.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {recentActivity.data.map((r) => {
-                    const u = r.user || {};
-                    return (
-                      <div
-                        key={r._id || r.id}
-                        className="flex items-start gap-3 p-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white transition-colors"
-                      >
-                        <div
-                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium border ${
-                            u.role === ROLES.TEAM_LEAD
-                              ? 'bg-brand-50 text-brand-600 border-brand-200'
-                              : 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                          }`}
-                        >
-                          {u.fullName?.charAt(0)?.toUpperCase() || 'U'}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-slate-900 truncate">
-                            {u.fullName || 'Unknown user'}
-                          </p>
-                          <p className="text-[11px] text-slate-400 truncate">
-                            {r.checkIn ? `In ${formatTime(r.checkIn)}` : ''}
-                            {r.checkIn && r.checkOut ? ' · ' : ''}
-                            {r.checkOut ? `Out ${formatTime(r.checkOut)}` : ''}
-                            {!r.checkIn && !r.checkOut ? 'Recorded' : ''}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${
-                              STATUS_STYLE[r.status] || STATUS_STYLE.absent
-                            }`}
-                          >
-                            {STATUS_LABEL[r.status]}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            {formatDate(r.date)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+          <div className="sp-donut-legend">
+            {segments.map(segment => <div key={segment.label}><span><i className={`sp-legend-dot ${segment.color}`} />{segment.label}</span><strong>{segment.value}</strong></div>)}
           </div>
         </>
       )}
+    </section>
+  );
+};
+
+export const AdminDashboardPage = () => {
+  const now = new Date();
+  const { data: statsData, isLoading, isError } = useDashboardStats();
+  const stats = statsData as DashboardStats | null | undefined;
+  const { data: monthlyData, isLoading: monthlyLoading, isError: monthlyError } = useAttendanceMonthly({
+    year: String(now.getUTCFullYear()),
+    month: String(now.getUTCMonth() + 1).padStart(2, '0'),
+  });
+  const monthly = monthlyData as MonthlyReport | null | undefined;
+  const { data: overviewData, isLoading: overviewLoading, isError: overviewError } = useAttendanceTodayOverview({});
+  const overview = overviewData as TodayOverview | null | undefined;
+  const { data: recentActivityData, isLoading: activityLoading, isError: activityError } = useAttendanceHistory({ limit: 5 });
+
+  const recentActivity = recentActivityData as HistoryPage | null | undefined;
+  const records: AttendanceRecord[] = overview?.records || [];
+  const checkedIn = overview?.totalPresent ?? 0;
+  const absent = overview?.totalAbsent ?? 0;
+  // The existing API counts check-ins separately; leave without a check-in avoids double-counting.
+  const onLeave = records.filter(record => record.status === 'leave' && !record.checkIn).length;
+  const attendance: AttendanceRecord[] = recentActivity?.data || [];
+  const registrations: StaffMember[] = stats?.recentRegistrations || [];
+
+  return (
+    <div className="page-shell sp-admin-dashboard space-y-5">
+      <div className="sp-page-heading">
+        <div><h2>Team attendance</h2><p>Organization-wide attendance and workforce overview</p></div>
+        <Link to="/admin/attendance" className="btn-secondary"><CalendarCheck size={16} /> Attendance console <ArrowUpRight size={14} /></Link>
+      </div>
+
+      {overviewLoading ? <CardSkeleton count={3} /> : (
+        <div className="sp-admin-kpis">
+          <MetricCard label="Total active staff" value={overview ? overview.totalUsers : '—'} icon={Users} />
+          <MetricCard label="Checked in today" value={overview ? checkedIn : '—'} icon={UserCheck} />
+          <MetricCard label="On leave" value={overview ? onLeave : '—'} icon={CalendarDays} />
+        </div>
+      )}
+      {overviewError && <p role="status" className="text-sm text-red-700">Today's attendance could not be loaded.</p>}
+
+      <div className="sp-admin-analytics">
+        <AttendanceTrend days={monthly?.daily || []} loading={monthlyLoading} error={monthlyError} monthLabel={monthly?.monthLabel} />
+        <AttendanceMix checkedIn={checkedIn} absent={absent} leave={onLeave} loading={overviewLoading} unavailable={!overview} />
+      </div>
+
+      <section className="card sp-recent-checkins">
+        <div className="sp-panel-heading px-5 pt-5 sm:px-6">
+          <h3 className="sp-panel-title">Recent attendance</h3>
+          <Link to="/admin/attendance" className="sp-view-link">View all <ArrowUpRight size={14} /></Link>
+        </div>
+        {activityLoading ? <div className="p-5"><Skeleton count={5} className="h-9" /></div> : activityError ? (
+          <p className="sp-empty mx-5 mb-5">Recent attendance could not be loaded.</p>
+        ) : attendance.length === 0 ? (
+          <p className="sp-empty mx-5 mb-5">No attendance activity yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="sp-attendance-table">
+              <thead><tr><th scope="col">Employee</th><th scope="col">Role</th><th scope="col">Date</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Status</th></tr></thead>
+              <tbody>
+                {attendance.map((record, index) => (
+                  <tr key={record._id || record.id || index}>
+                    <td><div className="flex items-center gap-3"><span className={`sp-avatar ${AVATAR_COLORS[index % AVATAR_COLORS.length]}`}>{initials(record.user?.fullName)}</span><span className="font-medium text-slate-900">{record.user?.fullName || 'Unknown user'}</span></div></td>
+                    <td>{record.user?.role ? ROLE_LABELS[record.user.role] || record.user.role : '—'}</td>
+                    <td>{formatDate(record.date)}</td><td>{formatTime(record.checkIn)}</td><td>{formatTime(record.checkOut)}</td>
+                    <td><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[record.status || ''] || 'bg-slate-100 text-slate-600'}`}>{STATUS_LABEL[record.status || ''] || record.status || 'Recorded'}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <div className="sp-panel-heading !mb-0"><h3 className="sp-panel-title">Workforce & monthly metrics</h3><span className="text-xs text-slate-500">{monthly?.monthLabel}</span></div>
+      {isLoading ? <CardSkeleton count={4} /> : isError ? <div className="card sp-empty">Unable to load workforce stats.</div> : (
+        <div className="sp-admin-secondary-kpis">
+          <MetricCard label="Total users" value={stats?.totalUsers ?? '—'} icon={Users} subtitle={stats ? `Inactive: ${stats.inactiveUsers ?? 0}` : undefined} />
+          <MetricCard label="Team leads" value={stats?.teamLeads ?? '—'} icon={UserCog} />
+          <MetricCard label="Interns" value={stats?.interns ?? '—'} icon={FolderKanban} />
+          <MetricCard label="Not checked in" value={overview ? absent : '—'} icon={UserX} />
+          <MetricCard label="Monthly worked hours" value={monthly ? `${monthly.totalWorkedHours}h` : '—'} icon={Clock} subtitle={monthly ? `${monthly.totalExpectedHours}h expected` : undefined} />
+          <MetricCard label="Monthly attendance" value={monthly ? `${monthly.attendancePercentage}%` : '—'} icon={Activity} />
+        </div>
+      )}
+      <section className="card p-5 sm:p-6">
+        <div className="sp-panel-heading"><div><h3 className="sp-panel-title">Recent registrations</h3><p className="sp-panel-caption">Latest accounts added to StaffPilot</p></div><Link to="/admin/users" className="sp-view-link">Manage users <ArrowUpRight size={14} /></Link></div>
+        {isLoading ? <Skeleton count={4} className="h-10" /> : registrations.length === 0 ? <p className="sp-empty">No registrations yet.</p> : (
+          <div className="divide-y divide-slate-100">
+            {registrations.map((person, index) => (
+              <div key={person.id || person._id || index} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className={`sp-avatar ${AVATAR_COLORS[index % AVATAR_COLORS.length]}`}>{initials(person.fullName)}</span>
+                  <div className="min-w-0"><p className="truncate text-sm font-medium text-slate-900">{person.fullName}</p><p className="truncate text-xs text-slate-500">@{person.username} · {person.teamInfo?.teamName || '—'}</p></div>
+                </div>
+                <div className="flex items-center gap-3"><span className={`badge-role ${person.role ? ROLE_BADGE_CLASS[person.role] : ''}`}>{person.role ? ROLE_LABELS[person.role] : '—'}</span><span className="text-xs text-slate-500">{formatDate(person.createdAt)}</span></div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

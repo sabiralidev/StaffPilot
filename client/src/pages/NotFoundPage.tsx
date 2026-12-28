@@ -9,7 +9,7 @@ export const NotFoundPage = () => {
   const fallback = isAuthenticated ? getDashboardPath() : '/login';
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center px-5">
+    <div className="min-h-screen bg-canvas flex items-center justify-center px-5">
       <div className="max-w-lg w-full text-center animate-fade-in">
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center">
           <BrandMark className="h-16 w-16" />

@@ -101,7 +101,7 @@ const AdminTeamsPage = () => {
 
   return (
     <div className="page-shell space-y-6">
-      <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-brand-600">Management</p>
@@ -117,7 +117,7 @@ const AdminTeamsPage = () => {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-card">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Total Teams</p>
@@ -129,7 +129,7 @@ const AdminTeamsPage = () => {
           </div>
         </div>
 
-        <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-card">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Team Leads</p>
@@ -141,7 +141,7 @@ const AdminTeamsPage = () => {
           </div>
         </div>
 
-        <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-card">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Interns</p>
@@ -153,7 +153,7 @@ const AdminTeamsPage = () => {
           </div>
         </div>
 
-        <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-card">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Active Teams</p>
@@ -166,7 +166,7 @@ const AdminTeamsPage = () => {
         </div>
       </div>
 
-      <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="flex-1 max-w-lg">
             <TextField
@@ -194,7 +194,7 @@ const AdminTeamsPage = () => {
       </div>
 
       {teams.length === 0 ? (
-        <div className="rounded-[28px] border border-dashed border-slate-200 bg-white p-12 text-center shadow-card">
+        <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center shadow-card">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
             <BriefcaseBusiness className="h-7 w-7" />
           </div>
@@ -204,7 +204,7 @@ const AdminTeamsPage = () => {
       ) : (
         <div className="grid gap-5 xl:grid-cols-2">
           {teams.map((team) => (
-            <div key={team.id} className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card">
+            <div key={team.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
               <div className="flex flex-col gap-4 border-b border-slate-200 pb-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>

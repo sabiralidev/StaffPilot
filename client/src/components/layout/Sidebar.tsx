@@ -22,33 +22,28 @@ import BrandMark from '../ui/BrandMark';
 const NAV_ITEMS = Object.freeze({
   [ROLES.SUPER_ADMIN]: [
     {
-      section: 'Overview',
+      section: 'Workspace',
       items: [
-        { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { to: '/admin/notifications', label: 'Notifications', icon: Bell },
+        { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
+        { to: '/admin/attendance', label: 'Attendance', icon: CalendarCheck },
+        { to: '/admin/users', label: 'Users & Roles', icon: UserCog },
+        { to: '/admin/teams', label: 'Teams', icon: Building2 },
+        { to: '/admin/projects', label: 'Projects', icon: FolderKanban },
       ],
     },
     {
       section: 'Management',
       items: [
-        { to: '/admin/users', label: 'Users & Roles', icon: UserCog },
-        { to: '/admin/teams', label: 'Teams', icon: Building2 },
-      ],
-    },
-    {
-      section: 'Platform',
-      items: [
-        { to: '/admin/projects', label: 'Projects', icon: FolderKanban },
-        { to: '/admin/attendance', label: 'Attendance', icon: CalendarCheck },
+        { to: '/admin/notifications', label: 'Notifications', icon: Bell },
         { to: '/admin/settings', label: 'Settings', icon: Settings },
       ],
     },
   ],
   [ROLES.TEAM_LEAD]: [
     {
-      section: 'Overview',
+      section: 'Workspace',
       items: [
-        { to: '/lead/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/lead/dashboard', label: 'Overview', icon: LayoutDashboard },
         { to: '/lead/notifications', label: 'Notifications', icon: Bell },
       ],
     },
@@ -69,9 +64,9 @@ const NAV_ITEMS = Object.freeze({
   ],
   [ROLES.INTERN]: [
     {
-      section: 'Overview',
+      section: 'Workspace',
       items: [
-        { to: '/intern/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/intern/dashboard', label: 'Overview', icon: LayoutDashboard },
         { to: '/intern/notifications', label: 'Notifications', icon: Bell },
       ],
     },
@@ -103,19 +98,19 @@ const Sidebar = ({ onDismiss }: { onDismiss?: () => void }) => {
 
   return (
     <aside
-      className={`sticky top-0 shrink-0 ${onDismiss ? 'flex' : 'hidden lg:flex'} h-dvh flex-col border-r border-slate-200 bg-white transition-all duration-200 shadow-sm ${
-        collapsed ? 'w-[72px]' : 'w-64'
+      data-collapsed={collapsed}
+      className={`sp-sidebar sticky top-0 shrink-0 ${onDismiss ? 'flex' : 'hidden lg:flex'} h-dvh flex-col transition-[width] duration-200 ${
+        collapsed ? 'w-[76px]' : 'w-60'
       }`}
     >
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-4">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center">
-            <BrandMark className="h-12 w-12" />
+      <div className="sp-sidebar-brand">
+        <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+            <BrandMark className="h-9 w-9" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900">StaffPilot</h1>
-              <p className="truncate text-[10px] font-medium uppercase tracking-[0.24em] text-slate-500">Operations Suite</p>
+              <h1 className="truncate text-[17px] font-semibold tracking-tight text-white">StaffPilot</h1>
             </div>
           )}
         </div>
@@ -123,17 +118,17 @@ const Sidebar = ({ onDismiss }: { onDismiss?: () => void }) => {
           type="button"
           onClick={onDismiss || (() => setCollapsed((c) => !c))}
           aria-label={onDismiss ? 'Close navigation' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="inline-flex shrink-0 h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:text-slate-900 hover:bg-slate-50"
+          className="sp-sidebar-toggle"
         >
           {onDismiss ? <X size={18} /> : collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
         </button>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+      <nav className="sp-sidebar-nav flex-1 overflow-y-auto px-3 py-5">
         {sections.map((section) => (
           <div key={section.section}>
             {!collapsed && (
-              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+              <p className="sp-sidebar-section">
                 {section.section}
               </p>
             )}

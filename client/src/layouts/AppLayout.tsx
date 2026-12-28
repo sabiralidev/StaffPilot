@@ -35,9 +35,9 @@ export const AppLayout = ({ title, subtitle }: { title: string; subtitle?: strin
   }, []);
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="sp-app min-h-screen flex bg-canvas">
       <dialog ref={drawer} aria-label="Workspace navigation"
-        className="m-0 h-dvh max-h-none p-0 backdrop:bg-slate-950/40"
+        className="m-0 h-dvh max-h-none max-w-[85vw] p-0 bg-ink backdrop:bg-slate-950/50"
         onClick={event => {
           if (event.target === event.currentTarget) drawer.current?.close();
         }}>
@@ -46,7 +46,7 @@ export const AppLayout = ({ title, subtitle }: { title: string; subtitle?: strin
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <AppHeader onMenu={() => drawer.current?.showModal()} title={title} subtitle={subtitle} />
-        <main className="flex-1 overflow-y-auto">
+        <main className="sp-main flex-1 min-w-0">
           <div className="animate-fade-in">
             <Suspense fallback={<MainContentFallback />}>
               <Outlet />

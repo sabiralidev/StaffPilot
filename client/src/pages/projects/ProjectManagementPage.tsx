@@ -179,7 +179,7 @@ const ProjectManagementPage = () => {
 
   return (
     <div className="page-shell space-y-6">
-      <div className="flex flex-col gap-4 rounded-[28px] border border-slate-200 bg-slate-50 p-6 shadow-[0_20px_45px_rgba(2,6,23,0.06)] lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-[0_20px_45px_rgba(2,6,23,0.06)] lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-brand-600">Project Operations</p>
           <h2 className="mt-1 text-2xl font-semibold text-slate-900">Project management workspace</h2>
