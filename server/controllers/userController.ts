@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { hashPassword } from '../utils/password.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ErrorResponse from '../utils/errorResponse.js';
 import User, { ROLES } from '../models/User.js';
@@ -212,7 +213,7 @@ export const createUser = asyncHandler(async (req, res, next) => {
     return next(new ErrorResponse('All required fields must be provided.', 400));
   }
 
-  if (password.length < 6) {
+  if (typeof password !== 'string' || password.trim().length < 6) {
     return next(new ErrorResponse('Password must be at least 6 characters long.', 400));
   }
 
@@ -357,10 +358,10 @@ export const updateUser = asyncHandler(async (req, res, next) => {
     update.username = username.trim();
   }
   if (password !== undefined) {
-    if (password.length < 6) {
+    if (typeof password !== 'string' || password.trim().length < 6) {
       return next(new ErrorResponse('Password must be at least 6 characters long.', 400));
     }
-    update.password = password;
+    update.password = await hashPassword(password.trim());
   }
 
   if (isActive !== undefined) {
@@ -374,7 +375,7 @@ export const updateUser = asyncHandler(async (req, res, next) => {
     if (!isSuperAdmin) {
       return next(new ErrorResponse('Only Super Admin can change user roles.', 403));
     }
-    if (!Object.values(ROLES).includes(role)) {
+    if (![ROLES.TEAM_LEAD, ROLES.INTERN].includes(role) || user.role === ROLES.SUPER_ADMIN) {
       return next(new ErrorResponse('Invalid role specified.', 400));
     }
     update.role = role;

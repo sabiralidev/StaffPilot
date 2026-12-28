@@ -85,5 +85,5 @@ export const projectApi = {
     formData.append('file', file);
     return api.post<ApiEnvelope<UnknownRecord>>(`/projects/${id}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }).then((response) => response.data);
   },
-  getAnalytics: () => api.get<ApiEnvelope<UnknownRecord>>('/projects/analytics').then((response) => response.data),
+  getAnalytics: () => api.get<ApiEnvelope<{ counts: Record<string, number>; recentRemarks: UnknownRecord[] }>>('/projects/analytics').then((response) => response.data),
 };

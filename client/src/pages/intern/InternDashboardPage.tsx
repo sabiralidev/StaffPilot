@@ -85,7 +85,7 @@ export const InternDashboardPage = () => {
 
   const lead = stats?.teamLead;
 
-  const { data: monthly, isLoading: monthlyLoading } = useAttendanceMonthly({
+  const { data: monthly, isLoading: monthlyLoading, isError: monthlyError } = useAttendanceMonthly({
     year: String(defaultYear),
     month: defaultMonth,
   });
@@ -285,10 +285,14 @@ export const InternDashboardPage = () => {
                 </div>
               </div>
               <div className="divider mb-4" />
-              {!monthly?.daily?.length ? (
+               {monthlyLoading ? (
                 <CardSkeleton count={1} />
+              ) : !monthly?.daily?.length ? (
+                <p role="status" className="py-8 text-center text-sm text-slate-600">
+                  {monthlyError ? 'Attendance could not be loaded.' : 'No attendance recorded this month.'}
+                </p>
               ) : (
-                <div className="flex items-end gap-1.5 h-32 px-1">
+                <div className="flex items-end gap-1.5 h-44 overflow-x-auto px-1 pb-3">
                   {monthly.daily.map((d) => {
                     const pct = (d.present / maxPresent) * 100;
                     const label = new Date(d.date).toLocaleDateString(undefined, {
@@ -299,22 +303,22 @@ export const InternDashboardPage = () => {
                     return (
                       <div
                         key={d.date}
-                        className="flex-1 flex flex-col items-center gap-1.5 min-w-0"
+                        className="flex-1 flex flex-col items-center gap-1.5 min-w-9"
                         title={`${label} — present: ${d.present}, late: ${d.late}, hours: ${(d.totalMinutes / 60).toFixed(1)}h`}
                       >
                         <div className="w-full flex flex-col gap-0.5 justify-end" style={{ height: '128px' }}>
                           <div
-                            className={`w-full rounded-t-md min-h-[4px] transition-all ${
+                            className={`w-full rounded-t-md transition-all ${
                               d.present
                                 ? 'bg-emerald-500 hover:bg-emerald-600'
                                 : 'bg-slate-200'
                             }`}
                             style={{
-                              height: `${Math.max(4, d.present ? pct : 6)}%`,
+                              height: `${pct}%`,
                             }}
                           />
                         </div>
-                        <span className="text-[9px] text-slate-400 truncate w-full text-center">
+                        <span className="text-xs text-slate-600 truncate w-full text-center">
                           {d.date.slice(5)}
                         </span>
                       </div>

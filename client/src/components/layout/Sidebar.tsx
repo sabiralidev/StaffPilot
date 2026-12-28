@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Bell,
   Settings,
+  X,
   ChevronsLeft,
   ChevronsRight,
 } from 'lucide-react';
@@ -85,7 +86,7 @@ const NAV_ITEMS = Object.freeze({
   ],
 });
 
-const Sidebar = () => {
+const Sidebar = ({ onDismiss }: { onDismiss?: () => void }) => {
   const { user } = useAuth();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
@@ -93,7 +94,7 @@ const Sidebar = () => {
   if (!user?.role) return null;
 
   const sections = NAV_ITEMS[user.role] || [];
-  const isActive = (to) => {
+  const isActive = (to: string) => {
     if (to.endsWith('/dashboard')) {
       return location.pathname === to;
     }
@@ -102,7 +103,7 @@ const Sidebar = () => {
 
   return (
     <aside
-      className={`sticky top-0 flex h-screen flex-col border-r border-slate-200 bg-white transition-all duration-200 shadow-sm ${
+      className={`sticky top-0 shrink-0 ${onDismiss ? 'flex' : 'hidden lg:flex'} h-dvh flex-col border-r border-slate-200 bg-white transition-all duration-200 shadow-sm ${
         collapsed ? 'w-[72px]' : 'w-64'
       }`}
     >
@@ -120,11 +121,11 @@ const Sidebar = () => {
         </div>
         <button
           type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="hidden h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:text-slate-900 hover:bg-slate-50 sm:inline-flex"
+          onClick={onDismiss || (() => setCollapsed((c) => !c))}
+          aria-label={onDismiss ? 'Close navigation' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="inline-flex shrink-0 h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:text-slate-900 hover:bg-slate-50"
         >
-          {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+          {onDismiss ? <X size={18} /> : collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
         </button>
       </div>
 
@@ -143,6 +144,8 @@ const Sidebar = () => {
                   <li key={to}>
                     <NavLink
                       to={to}
+                      onClick={onDismiss}
+                      aria-label={label}
                       className={`btn-sidebar ${active ? 'btn-sidebar-active' : ''} ${collapsed ? 'justify-center px-2' : ''}`}
                       title={collapsed ? label : undefined}
                     >

@@ -111,18 +111,6 @@ export const AdminAttendancePage = () => {
   const { data: overview, isLoading: overviewLoading } =
     useAttendanceTodayOverview(overviewParams);
 
-  const filteredTodayRecords = useMemo(
-    () => (overview?.records || []).filter((r) => (r.user?.role || r.role) !== ROLES.SUPER_ADMIN),
-    [overview?.records]
-  );
-  const filteredTodayAbsent = useMemo(
-    () =>
-      (overview?.absentUsers || []).filter(
-        (u) => (u.user?.role || u.role) !== ROLES.SUPER_ADMIN
-      ),
-    [overview?.absentUsers]
-  );
-
   const myToday = useAttendanceToday();
   const checkInMut = useCheckInMutation();
   const checkOutMut = useCheckOutMutation();
@@ -425,20 +413,20 @@ export const AdminAttendancePage = () => {
                   </span>
                 </div>
               )}
-              <div className="absolute left-9 right-0 top-0 bottom-0 flex items-end gap-1.5 sm:gap-2">
+              <div className="absolute left-9 right-0 top-0 bottom-5 flex items-end gap-0.5 sm:gap-1">
                 {monthly.daily.map((d) => {
                   const pct = (d.present / maxPresent) * 100;
                   const isPeak = d.present === maxPresent && d.present > 0;
                   return (
                     <div
                       key={d.date}
-                      className="group relative flex-1 flex flex-col items-center min-w-0 h-full"
+                      tabIndex={0} aria-label={`${d.date}, ${d.present} present`} className="group relative flex-1 flex flex-col items-center min-w-0 h-full"
                     >
                       <div
-                        className="absolute left-1/2 -translate-x-1/2 -top-1 z-20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
-                        style={{ bottom: `calc(${Math.max(4, pct)}% + 1.25rem + 8px)` }}
+                        className="absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity"
+                        style={{ bottom: `calc(${Math.max(4, pct)}% + 8px)` }}
                       >
-                        <div className="bg-slate-900 text-white text-[11px] font-medium rounded-lg px-2.5 py-1.5 shadow-lg whitespace-nowrap -translate-y-full">
+                        <div className="bg-slate-900 text-white text-[11px] font-medium rounded-lg px-2.5 py-1.5 shadow-lg whitespace-nowrap">
                           <div className="tabular-nums">{d.present} present</div>
                           <div className="text-[10px] text-slate-300 mt-0.5">{d.date}</div>
                         </div>
@@ -458,22 +446,15 @@ export const AdminAttendancePage = () => {
                   );
                 })}
               </div>
-              <div className="absolute left-9 right-0 bottom-0 flex gap-1.5 sm:gap-2 items-start pt-1">
-                {monthly.daily.map((d) => {
-                  const dateObj = new Date(d.date + 'T00:00:00');
-                  const dayName = isNaN(dateObj) ? '' : dateObj.toLocaleDateString(undefined, { weekday: 'short' });
-                  const md = d.date.slice(5);
-                  return (
-                    <div key={d.date} className="flex-1 min-w-0 flex flex-col items-center leading-tight">
-                      <span className="text-[9px] sm:text-[10px] font-medium text-slate-600 tabular-nums">
-                        {md}
+              <div className="absolute left-9 right-0 bottom-0 flex gap-0.5 sm:gap-1">
+                  {monthly.daily.map((d, index: number) => {
+                    const showDay = index % 5 === 0;
+                    return (
+                      <span key={d.date} className="min-w-0 flex-1 text-center text-[11px] font-medium tabular-nums text-slate-600">
+                        {showDay && d.date.slice(-2)}
                       </span>
-                      <span className="hidden sm:block text-[9px] text-slate-400 -mt-0.5">
-                        {dayName}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             </div>
           </div>

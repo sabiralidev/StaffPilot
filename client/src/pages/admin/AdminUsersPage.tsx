@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  MoreHorizontal,
   Pencil,
   Trash2,
   UserPlus,
@@ -9,7 +8,6 @@ import {
   ShieldCheck,
   UserCog,
   User as UserIcon,
-  Filter,
   Download,
 } from 'lucide-react';
 import { DataTable } from '../../components/ui/DataTable.jsx';
@@ -398,10 +396,9 @@ export const AdminUsersPage = () => {
         }}
         filters={
           <>
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-slate-400" />
+            <div className="grid w-full grid-cols-1 items-center gap-2 sm:grid-cols-3">
               <SelectField
-                placeholder="All roles"
+                aria-label="Filter by role" placeholder="All roles"
                 options={[
                   { value: '', label: 'All roles' },
                   { value: ROLES.TEAM_LEAD, label: 'Team Leads' },
@@ -412,13 +409,13 @@ export const AdminUsersPage = () => {
                   setRole(e.target.value);
                   setPage(1);
                 }}
-                className="!py-1.5 !px-2 text-xs"
-                inputClassName="!py-1.5 text-xs min-w-[140px]"
+                className="text-xs"
+                inputClassName="!py-1.5 text-xs min-w-0"
               />
               <SelectField
-                placeholder="All status"
+                aria-label="Filter by status" placeholder="All statuses"
                 options={[
-                  { value: '', label: 'All status' },
+                  { value: '', label: 'All statuses' },
                   { value: 'active', label: 'Active' },
                   { value: 'inactive', label: 'Inactive' },
                 ]}
@@ -427,10 +424,10 @@ export const AdminUsersPage = () => {
                   setStatus(e.target.value);
                   setPage(1);
                 }}
-                inputClassName="!py-1.5 text-xs min-w-[120px]"
+                inputClassName="!py-1.5 text-xs min-w-0"
               />
               <SelectField
-                placeholder="All team leads"
+                aria-label="Filter by team lead" placeholder="All team leads"
                 options={[
                   { value: '', label: 'All team leads' },
                   ...leadOptions,
@@ -440,7 +437,7 @@ export const AdminUsersPage = () => {
                   setTeamLead(e.target.value);
                   setPage(1);
                 }}
-                inputClassName="!py-1.5 text-xs min-w-[180px]"
+                inputClassName="!py-1.5 text-xs min-w-0"
               />
             </div>
           </>

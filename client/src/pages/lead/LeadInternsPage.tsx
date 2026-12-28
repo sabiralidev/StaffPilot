@@ -19,7 +19,7 @@ import {
   useDeleteUserMutation,
   useCurrentUser,
 } from '../../hooks/useApi.js';
-import { ROLES, ROLE_BADGE_CLASS } from '../../constants/roles.js';
+import { ROLES } from '../../constants/roles.js';
 
 const formatDate = (d) => {
   if (!d) return '—';

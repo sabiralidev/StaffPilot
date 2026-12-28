@@ -26,7 +26,7 @@ import {
 } from '../../hooks/useApi';
 import { Spinner } from '../../components/ui/Spinner';
 import { Skeleton, CardSkeleton } from '../../components/ui/Skeleton';
-import { ROLE_LABELS, ROLE_BADGE_CLASS, ROLES } from '../../constants/roles';
+import { ROLE_LABELS, ROLE_BADGE_CLASS } from '../../constants/roles';
 import { AttendanceCard } from '../../components/ui/AttendanceCard';
 
 const formatDate = (d) => {
@@ -72,11 +72,11 @@ export const LeadDashboardPage = () => {
   const { data: user } = useCurrentUser();
   const { data: stats, isLoading, isError } = useDashboardStats();
 
-  const { data: monthly } = useAttendanceMonthly({
+  const { data: monthly, isLoading: monthlyLoading, isError: monthlyError } = useAttendanceMonthly({
     year: String(new Date().getUTCFullYear()),
     month: String(new Date().getUTCMonth() + 1).padStart(2, '0'),
   });
-  const { data: overview, isLoading: overviewLoading } = useAttendanceTodayOverview({});
+  const { data: overview } = useAttendanceTodayOverview({});
   const { data: recentActivity, isLoading: activityLoading } = useAttendanceHistory({
     limit: 6,
   });
@@ -271,28 +271,32 @@ export const LeadDashboardPage = () => {
                 </div>
               </div>
               <div className="divider mb-4" />
-              {!monthly?.daily?.length ? (
+               {monthlyLoading ? (
                 <CardSkeleton count={1} />
+              ) : !monthly?.daily?.length ? (
+                <p role="status" className="py-8 text-center text-sm text-slate-600">
+                  {monthlyError ? 'Attendance could not be loaded.' : 'No attendance recorded this month.'}
+                </p>
               ) : (
-                <div className="flex items-end gap-1.5 h-32 px-1">
+                <div className="flex items-end gap-1.5 h-44 overflow-x-auto px-1 pb-3">
                   {monthly.daily.map((d) => {
                     const val = d.present;
                     const pct = (val / maxPresent) * 100;
                     return (
                       <div
                         key={d.date}
-                        className="flex-1 flex flex-col items-center gap-1.5 min-w-0"
+                        className="flex-1 flex flex-col items-center gap-1.5 min-w-9"
                         title={`${d.date} — present: ${d.present}, late: ${d.late}, hours: ${(d.totalMinutes / 60).toFixed(1)}h`}
                       >
                         <div className="w-full flex flex-col gap-0.5 justify-end" style={{ height: '128px' }}>
                           <div
-                            className="w-full rounded-t-md bg-emerald-500 min-h-[4px] transition-all hover:bg-emerald-600"
+                            className="w-full rounded-t-md bg-emerald-500 transition-all hover:bg-emerald-600"
                             style={{
-                              height: `${Math.max(4, (d.present / maxPresent) * 100)}%`,
+                              height: `${pct}%`,
                             }}
                           />
                         </div>
-                        <span className="text-[9px] text-slate-400 truncate w-full text-center">
+                        <span className="text-xs text-slate-600 truncate w-full text-center">
                           {d.date.slice(5)}
                         </span>
                       </div>
@@ -477,7 +481,6 @@ const InfoRow = ({ label, value }) => (
 
 const Pill = ({ label, value, tone }) => {
   const map = {
-    brand: 'text-brand-700 bg-brand-50 border-brand-200',
     emerald: 'text-emerald-700 bg-emerald-50 border-emerald-200',
     brand: 'text-brand-700 bg-brand-50 border-brand-200',
     red: 'text-red-700 bg-red-50 border-red-200',

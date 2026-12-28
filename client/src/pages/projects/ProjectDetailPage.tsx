@@ -33,7 +33,7 @@ const ProjectDetailPage = () => {
           </div>
           <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
             <div className="flex items-center gap-2"><BriefcaseBusiness className="h-4 w-4" /> {project.lead?.fullName || 'Unassigned'}</div>
-            <div className="mt-2 flex items-center gap-2"><Users className="h-4 w-4" /> {project.assignedInterns?.length || 0} interns</div>
+            <div className="mt-2 flex items-center gap-2"><Users className="h-4 w-4" /> {project.assignedInterns?.length || 0} {project.assignedInterns?.length === 1 ? 'intern' : 'interns'}</div>
             <div className="mt-2 flex items-center gap-2"><Clock3 className="h-4 w-4" /> Due {project.dueDate ? new Date(project.dueDate).toLocaleDateString() : '—'}</div>
           </div>
         </div>

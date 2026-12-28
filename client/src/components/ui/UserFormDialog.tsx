@@ -81,10 +81,12 @@ export const UserFormDialog = ({
   };
 
   const validate = () => {
-    const e = {};
+    const e: Record<string, string> = {};
     if (!form.fullName.trim()) e.fullName = 'Full name is required.';
     // Email removed from user forms per client request.
     if (!form.username.trim()) e.username = 'Username is required.';
+    else if (form.username.trim().length < 3 || form.username.trim().length > 50)
+      e.username = 'Use 3 to 50 characters.';
     else if (!/^[a-zA-Z0-9_]+$/.test(form.username))
       e.username = 'Letters, numbers, underscores only.';
 
@@ -119,12 +121,13 @@ export const UserFormDialog = ({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
-    const payload = { ...form };
+    const payload: Partial<typeof form> & { email?: string } = { ...form };
     delete payload.confirmPassword;
     if (!payload.password) delete payload.password;
     if (payload.role !== ROLES.TEAM_LEAD) delete payload.teamInfo;
     // Ensure a valid email is present for APIs that still require it
-    if (!payload.email) payload.email = `${payload.username || 'user'}@example.com`;
+    if (!isSuperAdmin) delete payload.isActive;
+    if (mode === 'create') payload.email = `${payload.username || 'user'}@example.com`;
     onSubmit(payload);
   };
 

@@ -523,50 +523,57 @@ export const getMonthlyReport = asyncHandler(async (req, res, next) => {
       date: key,
       workingDay: date.getUTCDay() !== 0 && date.getUTCDay() !== 6,
       present: 0,
+      half: 0,
+      leave: 0,
       late: 0,
       totalMinutes: 0,
     });
   }
 
-  const byUser = new Map();
+  // Include people without check-ins and preserve historical records for former staff.
+  const members = await User.find({
+    _id: filter.user,
+    role: { $in: [ROLES.INTERN, ROLES.TEAM_LEAD] },
+    createdAt: { $lte: end },
+    $or: [{ isActive: true }, { _id: { $in: records.map(r => r.user?._id).filter(Boolean) } }],
+  }, '_id fullName username email role teamLead createdAt').populate('teamLead', '_id fullName').lean();
+  const byUser = new Map(members.map(({ teamLead, ...user }) => [String(user._id), {
+    user, teamLead, totalPresent: 0, totalHalfDays: 0, totalLeave: 0,
+    totalWorkMinutes: 0, lateDays: 0, records: [],
+  }]));
   for (const r of records) {
     const uid = String(r.user?._id || r.user);
-    if (!byUser.has(uid)) {
-      byUser.set(uid, {
-        user: r.user,
-        teamLead: r.teamLead,
-        totalPresent: 0,
-        totalAbsent: 0,
-        totalHalfDays: 0,
-        totalLeave: 0,
-        totalWorkMinutes: 0,
-        lateDays: 0,
-        records: [],
-      });
-    }
+    if (!byUser.has(uid)) continue;
     const agg = byUser.get(uid);
     agg.records.push(r);
     agg.totalWorkMinutes += r.workMinutes || 0;
     if (isLateCheckIn(r)) agg.lateDays++;
     if (r.status === ATTENDANCE_STATUS.PRESENT || r.status === ATTENDANCE_STATUS.PAUSED) agg.totalPresent++;
-    else if (r.status === ATTENDANCE_STATUS.ABSENT) agg.totalAbsent++;
     else if (r.status === ATTENDANCE_STATUS.HALF_DAY) agg.totalHalfDays++;
     else if (r.status === ATTENDANCE_STATUS.LEAVE) agg.totalLeave++;
 
     const day = calendarDays.get(new Date(r.date).toISOString().slice(0, 10));
     if (day) {
-      if (r.checkIn) day.present++;
+      if (r.status === ATTENDANCE_STATUS.HALF_DAY) day.half++;
+      else if (r.status === ATTENDANCE_STATUS.LEAVE) day.leave++;
+      else if (r.checkIn) day.present++;
       if (isLateCheckIn(r)) day.late++;
       day.totalMinutes += r.workMinutes || 0;
     }
   }
 
   const summaries = Array.from(byUser.values()).map((summary) => {
-    const expectedHours = workingDays * dailyWorkingHours;
+    const joined = summary.user.createdAt?.toISOString().slice(0, 10) || '';
+    const scheduled = [...calendarDays.values()].filter(day => day.workingDay && day.date >= joined);
+    const covered = new Set(summary.records
+      .filter(r => r.checkIn || [ATTENDANCE_STATUS.LEAVE, ATTENDANCE_STATUS.HALF_DAY].includes(r.status))
+      .map(r => new Date(r.date).toISOString().slice(0, 10)));
+    const todayKey = today.toISOString().slice(0, 10);
+    const expectedHours = scheduled.length * dailyWorkingHours;
     const workedHours = Number((summary.totalWorkMinutes / 60).toFixed(2));
     return {
       ...summary,
-      totalAbsent: Math.max(0, workingDays - summary.totalPresent),
+      totalAbsent: scheduled.filter(day => day.date < todayKey && !covered.has(day.date)).length,
       expectedHours,
       workedHours,
       remainingHours: Number(Math.max(0, expectedHours - workedHours).toFixed(2)),
@@ -576,8 +583,7 @@ export const getMonthlyReport = asyncHandler(async (req, res, next) => {
     };
   });
 
-  const employeeCount = Math.max(1, summaries.length);
-  const totalExpectedHours = workingDays * dailyWorkingHours * employeeCount;
+  const totalExpectedHours = summaries.reduce((sum, row) => sum + row.expectedHours, 0);
   const totalWorkedHours = Number((records.reduce((total, r) => total + (r.workMinutes || 0), 0) / 60).toFixed(2));
   const presentDays = records.filter((r) => r.checkIn).length;
   const lateDays = records.filter(isLateCheckIn).length;
@@ -596,7 +602,7 @@ export const getMonthlyReport = asyncHandler(async (req, res, next) => {
       workingDays,
       dailyWorkingHours,
       presentDays,
-      absentDays: Math.max(0, workingDays * employeeCount - presentDays),
+      absentDays: summaries.reduce((sum, row) => sum + row.totalAbsent, 0),
       lateDays,
       totalExpectedHours,
       totalWorkedHours,
@@ -683,8 +689,8 @@ export const getTodayAttendance = asyncHandler(async (req, res, next) => {
       ? { $or: [{ _id: req.user.id }, { teamLead: req.user.id, role: ROLES.INTERN }] }
       : { _id: req.user.id };
 
-  const allUsers = await User.find(allUsersQuery, '_id fullName username email role teamLead').lean();
-  const covered = new Set(records.map((r) => String(r.user?._id || r.user)));
+  const allUsers = await User.find({ ...allUsersQuery, _id: filter.user, isActive: true }, '_id fullName username email role teamLead').lean();
+  const covered = new Set(records.filter(r => r.checkIn || r.status === ATTENDANCE_STATUS.LEAVE).map((r) => String(r.user?._id || r.user)));
   const missing = allUsers.filter((u) => !covered.has(String(u._id)));
 
   const totalPresent = records.filter((r) => r.checkIn).length;

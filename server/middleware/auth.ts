@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { env } from '../config/env.js';
 import jwt from 'jsonwebtoken';
 import ErrorResponse from '../utils/errorResponse.js';
 import User, { ROLES } from '../models/User.js';
@@ -26,7 +27,7 @@ export const protect = async (req, res, next) => {
 
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET);
+      decoded = jwt.verify(token, env.jwtSecret);
     } catch (jwtErr) {
       if (jwtErr.name === 'TokenExpiredError') {
         return next(new ErrorResponse('Session expired. Please login again.', 401));
@@ -38,7 +39,7 @@ export const protect = async (req, res, next) => {
       return next(new ErrorResponse('Invalid token structure.', 401));
     }
 
-    const user = await User.findById(decoded.id).select('+password');
+    const user = await User.findById(decoded.id);
 
     if (!user) {
       return next(

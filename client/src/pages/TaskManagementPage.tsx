@@ -91,7 +91,7 @@ const TaskManagementPage = () => {
     keepPreviousData: true,
   });
 
-  const tasks = data?.data || [];
+  const tasks = useMemo(() => data?.data || [], [data?.data]);
   const focusedTaskQuery = useQuery({
     queryKey: ['task', focusedTaskId],
     queryFn: async () => (await taskApi.getById(focusedTaskId || '')).data,
@@ -436,7 +436,7 @@ const TaskManagementPage = () => {
             <div className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-center">
               <CircleDashed className="h-10 w-10 text-slate-400" />
               <h4 className="mt-4 text-lg font-semibold text-slate-900">No tasks found</h4>
-              <p className="mt-1 text-sm text-slate-500">Create your first task to get started.</p>
+              <p className="mt-1 text-sm text-slate-500">{canCreateTask ? 'Create your first task to get started.' : 'Your assigned tasks will appear here.'}</p>
             </div>
           ) : (
             <div className="space-y-4">

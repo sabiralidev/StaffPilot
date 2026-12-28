@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronUp, ChevronDown, Search } from 'lucide-react';
 import { Pagination } from './Pagination.jsx';
 import { TableSkeleton } from './Skeleton.jsx';
@@ -37,6 +37,10 @@ export const DataTable = ({
 }) => {
   const [localSearch, setLocalSearch] = useState(searchValue || '');
 
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
+  useEffect(() => setLocalSearch(searchValue || ''), [searchValue]);
+
   const handleSort = (col) => {
     if (!col.sortable || !onSort) return;
     const key = col.key || col.id;
@@ -64,7 +68,7 @@ export const DataTable = ({
               <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
             )}
           </div>
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center sm:justify-end">
+          <div className="flex min-w-0 flex-wrap flex-col sm:flex-row gap-3 items-stretch sm:items-center sm:justify-end">
             {filters && <div className="flex flex-wrap items-center gap-2">{filters}</div>}
             {onSearchChange && (
               <div className="relative sm:w-64 lg:w-80">
@@ -76,8 +80,8 @@ export const DataTable = ({
                     const v = e.target.value;
                     setLocalSearch(v);
                     if (searchDebounceMs > 0) {
-                      clearTimeout(handleSort._t);
-                      handleSort._t = setTimeout(
+                      clearTimeout(searchTimer.current);
+                      searchTimer.current = setTimeout(
                         () => onSearchChange(v),
                         searchDebounceMs
                       );
@@ -85,7 +89,7 @@ export const DataTable = ({
                       onSearchChange(v);
                     }
                   }}
-                  placeholder={searchPlaceholder}
+                  placeholder={searchPlaceholder} aria-label={searchPlaceholder}
                   className="input-base pl-10 !py-2"
                 />
               </div>

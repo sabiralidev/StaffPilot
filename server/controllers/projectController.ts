@@ -41,16 +41,17 @@ export const listProjects = asyncHandler(async (req, res, next) => {
 
   const query = { isArchived: false };
   if (req.user.role === ROLES.TEAM_LEAD) {
-    query.$or = [{ lead: req.user.id }, { assignedInterns: req.user.id }];
+    query.lead = req.user.id;
   } else if (req.user.role === ROLES.INTERN) {
     query.assignedInterns = req.user.id;
   }
 
   if (search) {
+    const literal = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     query.$or = [
-      { title: { $regex: search, $options: 'i' } },
-      { projectCode: { $regex: search, $options: 'i' } },
-      { description: { $regex: search, $options: 'i' } },
+      { title: { $regex: literal, $options: 'i' } },
+      { projectCode: { $regex: literal, $options: 'i' } },
+      { description: { $regex: literal, $options: 'i' } },
     ];
   }
 
@@ -285,8 +286,11 @@ export const editRemark = asyncHandler(async (req, res, next) => {
 export const uploadFile = asyncHandler(async (req, res, next) => {
   if (!req.file) return next(new ErrorResponse('No file provided.', 400));
 
-  const project = await Project.findById(req.params.id);
-  if (!project) return next(new ErrorResponse('Project not found.', 404));
+  const project = await Project.findOne({ _id: req.params.id, lead: req.user.id, isArchived: false });
+  if (!project) {
+    await fs.promises.unlink(req.file.path);
+    return next(new ErrorResponse('Project not found.', 404));
+  }
 
   if (req.user.role !== ROLES.TEAM_LEAD) {
     return next(new ErrorResponse('Only Team Leads can upload project files.', 403));
@@ -336,7 +340,11 @@ export const uploadFile = asyncHandler(async (req, res, next) => {
 
 export const getProjectById = asyncHandler(async (req, res, next) => {
   const { id } = req.params;
-  const project = await Project.findById(id).populate('lead', 'fullName username email').populate('assignedInterns', 'fullName username email').lean();
+  const project = await Project.findOne({
+    _id: id,
+    isArchived: false,
+    ...(req.user.role === ROLES.TEAM_LEAD && { lead: req.user.id }),
+  }).populate('lead', 'fullName username email').populate('assignedInterns', 'fullName username email').lean();
   if (!project) return next(new ErrorResponse('Project not found.', 404));
 
   if (req.user.role === ROLES.INTERN && !project.assignedInterns.some((user) => String(user._id || user) === String(req.user.id))) {
@@ -349,7 +357,7 @@ export const getProjectById = asyncHandler(async (req, res, next) => {
 export const getProjectAnalytics = asyncHandler(async (req, res, next) => {
   const query = { isArchived: false };
   if (req.user.role === ROLES.TEAM_LEAD) {
-    query.$or = [{ lead: req.user.id }, { assignedInterns: req.user.id }];
+    query.lead = req.user.id;
   } else if (req.user.role === ROLES.INTERN) {
     query.assignedInterns = req.user.id;
   }

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
 import BrandMark from '../components/ui/BrandMark';
 
 export const AuthLayout = ({
